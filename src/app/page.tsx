@@ -26,7 +26,10 @@ export default async function HomePage({
       {/* Minimal Top Bar */}
       <header className="bg-surface border-b border-outline">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 min-h-[44px] px-1 -ml-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <img
               src="/branding/classpulse-logo.svg"
               alt=""
@@ -38,13 +41,13 @@ export default async function HomePage({
           <div className="flex items-center gap-2">
             <Link
               href="/join"
-              className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-1.5 rounded-md border border-outline bg-surface hover:bg-surface-container text-label-lg text-on-surface"
+              className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Join class
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+              className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Sign in
             </Link>
@@ -74,7 +77,7 @@ export default async function HomePage({
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
               >
                 <span>Open BSCS-5A Feed</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -82,18 +85,24 @@ export default async function HomePage({
 
               <Link
                 href="/join?code=BSCS5A2027"
-                className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-md border border-outline bg-surface text-on-surface hover:bg-surface-container text-label-lg"
+                className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-sm border border-outline-control bg-surface text-on-surface hover:bg-surface-container text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Try invite code <span className="ml-1.5 font-mono text-primary">BSCS5A2027</span>
               </Link>
             </div>
           </div>
 
-          {/* Interactive-style Preview Card Stack */}
+          {/* Interactive-style Preview Card Stack (aligned with Phase 1 DeadlineCard) */}
           <div className="md:col-span-5 flex flex-col gap-2.5">
-            <div className="bg-surface border border-outline rounded-lg p-4 flex items-start justify-between gap-3">
+            <div className="bg-surface border border-primary/35 ring-1 ring-primary/10 rounded-md p-4 flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary border border-primary/25 text-label-sm">
+                    Next up
+                  </span>
+                  <span className="text-label-md text-on-surface-muted truncate">
+                    CS-301 Algorithms
+                  </span>
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Quiz
                   </span>
@@ -101,21 +110,24 @@ export default async function HomePage({
                     Due in 1h 35m
                   </span>
                 </div>
-                <p className="text-title-lg text-on-surface">
+                <p className="text-spotlight-title text-on-surface">
                   Quiz 2: Graph Traversal
                 </p>
-                <p className="text-body-sm text-on-surface-muted">
-                  CS-301 Algorithms · PKT
+                <p className="text-label-lg text-on-surface tabular-nums">
+                  Wed, 10 Mar at 3:30 PM PKT
                 </p>
               </div>
-              <span className="w-10 h-10 rounded-md border border-outline bg-surface flex items-center justify-center text-on-surface-muted shrink-0">
+              <span className="w-[44px] h-[44px] rounded-sm border border-outline-control bg-surface flex items-center justify-center text-on-surface-muted shrink-0">
                 <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="bg-surface border border-outline rounded-lg p-4 flex items-start justify-between gap-3">
+            <div className="bg-surface border border-outline rounded-md p-4 flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-label-md text-on-surface-muted truncate">
+                    CS-304 Database Systems
+                  </span>
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Lab
                   </span>
@@ -126,11 +138,11 @@ export default async function HomePage({
                 <p className="text-title-lg text-on-surface">
                   Lab 5: SQL Joins
                 </p>
-                <p className="text-body-sm text-on-surface-muted">
-                  CS-304 Database Systems
+                <p className="text-label-lg text-on-surface tabular-nums">
+                  Thu, 11 Mar at 11:59 PM PKT
                 </p>
               </div>
-              <span className="w-10 h-10 rounded-md border border-status-done-border bg-status-done-bg flex items-center justify-center text-status-done-text shrink-0">
+              <span className="w-[44px] h-[44px] rounded-sm border border-status-done-border bg-status-done-bg flex items-center justify-center text-status-done-text shrink-0">
                 <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
               </span>
             </div>
@@ -139,7 +151,7 @@ export default async function HomePage({
 
         {/* Feature Highlights */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-2">
+          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
             <CalendarCheck2 className="w-5 h-5 text-primary" aria-hidden="true" />
             <h2 className="text-title-md text-on-surface">
               Clear urgency at a glance
@@ -150,7 +162,7 @@ export default async function HomePage({
             </p>
           </div>
 
-          <div className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-2">
+          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
             <BellRing className="w-5 h-5 text-primary" aria-hidden="true" />
             <h2 className="text-title-md text-on-surface">
               Opt-in Web Push &amp; digest
@@ -161,7 +173,7 @@ export default async function HomePage({
             </p>
           </div>
 
-          <div className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-2">
+          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
             <div className="flex items-center gap-2 text-primary">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
               <WifiOff className="w-4 h-4" aria-hidden="true" />

@@ -39,7 +39,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           href={linkMatch[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary underline hover:text-primary-hover break-words"
+          className="text-primary underline hover:text-primary-hover break-words rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {linkMatch[1]}
         </a>
