@@ -1,0 +1,299 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Ban,
+  CalendarPlus,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { useClassPulse } from "@/context/ClassPulseContext";
+import { useUserRole } from "@/hooks/useUserRole";
+import {
+  buildIcsCalendarFile,
+  formatDueDatePKT,
+  formatShortDateTimePKT,
+} from "@/lib/dates";
+import { CategoryBadge } from "@/components/ui/Badge";
+import { SafeMarkdown } from "@/components/ui/SafeMarkdown";
+import { Button } from "@/components/ui/Button";
+import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
+import { CompletionToggle } from "@/components/deadlines/CompletionToggle";
+import { AddDeadlineModal } from "@/components/deadlines/AddDeadlineModal";
+import { CancelDeadlineDialog } from "@/components/deadlines/CancelDeadlineDialog";
+
+export function DeadlineDetail({
+  deadlineId,
+  isModal = false,
+  onCloseModal,
+}: {
+  deadlineId: string;
+  isModal?: boolean;
+  onCloseModal?: () => void;
+}) {
+  const router = useRouter();
+  const {
+    getDeadlineById,
+    activeClass,
+    completedIds,
+    toggleDeadlineDone,
+    pushToast,
+  } = useClassPulse();
+  const { canPublish } = useUserRole();
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const deadline = getDeadlineById(deadlineId);
+
+  if (!deadline) {
+    return (
+      <div className="p-6 text-center flex flex-col items-center gap-3">
+        <h2 className="text-headline-md text-on-surface">Deadline unavailable</h2>
+        <p className="text-body-sm text-on-surface-muted max-w-sm">
+          This deadline does not exist or belongs to another cohort.
+        </p>
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+        >
+          Return to deadlines
+        </Link>
+      </div>
+    );
+  }
+
+  const isCancelled = deadline.lifecycle === "cancelled";
+  const isDone = completedIds.includes(deadline.id);
+  const isArchived = activeClass.status === "archived";
+
+  const handleCopyLink = async () => {
+    try {
+      const url = `${window.location.origin}/dashboard/deadlines/${deadline.id}`;
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      pushToast({ title: "Deadline link copied" });
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      pushToast({ title: "Could not copy link", variant: "error" });
+    }
+  };
+
+  const handleDownloadIcs = () => {
+    const ics = buildIcsCalendarFile(deadline, activeClass.name);
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${deadline.course.replace(/\s+/g, "-").toLowerCase()}-${deadline.id}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    pushToast({ title: "Calendar file downloaded (.ics)" });
+  };
+
+  return (
+    <div className={isModal ? "p-5 flex flex-col gap-4" : "flex flex-col gap-5"}>
+      {/* Cancelled Banner */}
+      {isCancelled && (
+        <div
+          role="status"
+          className="p-3.5 rounded-lg bg-status-cancelled-bg border border-status-cancelled-border flex items-start gap-3"
+        >
+          <Ban
+            className="w-5 h-5 text-status-cancelled-text shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-label-lg text-status-cancelled-text">
+              This deadline was cancelled
+            </p>
+            <p className="text-body-sm text-status-cancelled-text">
+              {deadline.cancelledByName ?? deadline.authorName} (
+              {(deadline.cancelledByRole ?? deadline.authorRole).toUpperCase()})
+              cancelled this deadline. No submission is needed.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Card */}
+      <div
+        className={
+          isModal
+            ? "flex flex-col gap-4"
+            : "bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4"
+        }
+      >
+        {/* Badges */}
+        <div className="flex flex-wrap items-center gap-2">
+          <CategoryBadge category={deadline.category} />
+          <CountdownBadge
+            dueAt={deadline.dueAt}
+            nowMs={nowMs}
+            isDone={isDone}
+            lifecycle={deadline.lifecycle}
+          />
+          {deadline.schedulingRevision > 1 && !isCancelled && (
+            <span className="px-2 py-0.5 rounded-full bg-surface-container border border-outline text-label-sm text-on-surface-muted">
+              Updated
+            </span>
+          )}
+        </div>
+
+        {/* Title & Course */}
+        <div className="flex flex-col gap-1">
+          <h1
+            className={`text-headline-md break-words ${
+              isCancelled || isDone
+                ? "line-through text-on-surface-muted"
+                : "text-on-surface"
+            }`}
+          >
+            {deadline.title}
+          </h1>
+          <p className="text-body-sm text-on-surface-muted">{deadline.course}</p>
+        </div>
+
+        {/* Timestamp Container */}
+        <div className="p-3.5 rounded-md bg-surface-container border border-outline flex items-center gap-3">
+          <Clock
+            className="w-5 h-5 text-primary shrink-0"
+            aria-hidden="true"
+          />
+          <span
+            className={`text-label-lg tabular-nums ${
+              isCancelled
+                ? "line-through text-on-surface-muted"
+                : "text-on-surface"
+            }`}
+          >
+            {formatDueDatePKT(deadline.dueAt)}
+          </span>
+        </div>
+
+        {/* Instructions */}
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-label-md text-on-surface-muted uppercase tracking-wider">
+            Instructions
+          </h2>
+          <SafeMarkdown content={deadline.instructions} muted={isCancelled} />
+        </div>
+
+        {/* Metadata */}
+        <div className="pt-2 border-t border-outline flex flex-wrap items-center justify-between gap-2 text-body-sm text-on-surface-muted">
+          <span>
+            Posted by {deadline.authorName} · {deadline.authorRole.toUpperCase()}
+          </span>
+          <span className="tabular-nums">
+            Updated {formatShortDateTimePKT(deadline.updatedAt)}
+          </span>
+        </div>
+
+        {/* Quick Utility Actions (Calendar & Share Link) */}
+        {!isCancelled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadIcs}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md bg-surface-canvas border border-outline hover:bg-surface-container text-label-md text-on-surface"
+            >
+              <CalendarPlus className="w-4 h-4 text-primary" aria-hidden="true" />
+              <span>Add to calendar (.ics)</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md bg-surface-canvas border border-outline hover:bg-surface-container text-label-md text-on-surface"
+            >
+              {copiedLink ? (
+                <Check className="w-4 h-4 text-status-done-text" aria-hidden="true" />
+              ) : (
+                <Copy className="w-4 h-4 text-on-surface-muted" aria-hidden="true" />
+              )}
+              <span>{copiedLink ? "Link copied" : "Copy link"}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Primary Actions */}
+      {isCancelled ? (
+        <Button
+          onClick={() => {
+            if (onCloseModal) onCloseModal();
+            else router.push("/dashboard");
+          }}
+        >
+          Return to deadlines
+        </Button>
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {deadline.portalUrl && (
+            <a
+              href={deadline.portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+            >
+              <ExternalLink className="w-[18px] h-[18px]" aria-hidden="true" />
+              <span>Open course portal</span>
+            </a>
+          )}
+
+          {!isArchived && (
+            <CompletionToggle
+              variant="button"
+              isDone={isDone}
+              title={deadline.title}
+              onToggle={() => toggleDeadlineDone(deadline.id)}
+            />
+          )}
+
+          {canPublish && (
+            <div className="pt-2 border-t border-outline grid grid-cols-2 gap-2.5">
+              <Button variant="secondary" onClick={() => setEditOpen(true)}>
+                <Pencil className="w-4 h-4" aria-hidden="true" />
+                <span>Edit</span>
+              </Button>
+              <Button variant="danger" onClick={() => setCancelOpen(true)}>
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>Cancel deadline</span>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <AddDeadlineModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        editingDeadline={deadline}
+      />
+
+      <CancelDeadlineDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        deadline={deadline}
+        onCancelled={() => {
+          setCancelOpen(false);
+          if (onCloseModal) onCloseModal();
+        }}
+      />
+    </div>
+  );
+}

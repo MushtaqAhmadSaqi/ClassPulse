@@ -1,0 +1,105 @@
+"use client";
+
+import React, { useState } from "react";
+import { BellRing, Smartphone, X } from "lucide-react";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { IosInstallPrompt } from "@/components/notifications/IosInstallPrompt";
+import { Button } from "@/components/ui/Button";
+
+export function NotificationBanner() {
+  const {
+    pushStatus,
+    requestBrowserPushPermission,
+    installState,
+    dismissIosGuide,
+  } = usePushNotifications();
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [iosSheetOpen, setIosSheetOpen] = useState(false);
+
+  if (pushStatus === "enabled" || bannerDismissed) {
+    return (
+      <IosInstallPrompt
+        open={iosSheetOpen}
+        onClose={() => setIosSheetOpen(false)}
+      />
+    );
+  }
+
+  // Show iOS Safari Home Screen installation banner if applicable and not dismissed
+  if (installState.isIosSafari && !installState.isDismissed) {
+    return (
+      <>
+        <div className="bg-primary-container/70 border border-primary/20 rounded-lg p-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-md bg-surface border border-primary/20 text-primary flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-label-lg text-on-primary-container">
+                Install ClassPulse for iOS reminders
+              </p>
+              <p className="text-body-sm text-on-surface-muted truncate">
+                Add to your Home Screen to enable 48h, 24h, and 2h alerts.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button size="sm" onClick={() => setIosSheetOpen(true)}>
+              How to install
+            </Button>
+            <button
+              type="button"
+              onClick={dismissIosGuide}
+              aria-label="Dismiss iOS install prompt"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:text-on-surface"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <IosInstallPrompt
+          open={iosSheetOpen}
+          onClose={() => setIosSheetOpen(false)}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="bg-surface border border-outline rounded-lg p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
+          <BellRing className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-label-lg text-on-surface">
+            {pushStatus === "blocked"
+              ? "Notifications are blocked in your browser"
+              : "Turn on deadline push alerts"}
+          </p>
+          <p className="text-body-sm text-on-surface-muted">
+            {pushStatus === "blocked"
+              ? "Allow notifications in site settings, or enable email digest fallback."
+              : "Get notified 48h, 24h, and 2h before every deadline."}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+        {pushStatus !== "blocked" && (
+          <Button size="sm" onClick={requestBrowserPushPermission}>
+            Enable reminders
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={() => setBannerDismissed(true)}
+          aria-label="Dismiss notification prompt"
+          className="w-9 h-9 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}

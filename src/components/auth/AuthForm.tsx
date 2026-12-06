@@ -1,0 +1,441 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, MailCheck } from "lucide-react";
+import { useClassPulse } from "@/context/ClassPulseContext";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  resetPasswordSchema,
+  signupSchema,
+} from "@/lib/validation/auth";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+
+export type AuthMode =
+  | "login"
+  | "signup"
+  | "forgot"
+  | "verify"
+  | "reset";
+
+export function AuthForm({
+  initialMode,
+  nextPath = "/dashboard",
+}: {
+  initialMode: AuthMode;
+  nextPath?: string;
+}) {
+  const router = useRouter();
+  const { signInWithEmail, signUpAccount, switchPersona, pushToast } =
+    useClassPulse();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("zainab.tariq@nu.edu.pk");
+  const [password, setPassword] = useState("••••••••••");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const i of parsed.error.issues) {
+        const k = String(i.path[0] ?? "form");
+        if (!next[k]) next[k] = i.message;
+      }
+      setErrors(next);
+      return;
+    }
+    signInWithEmail(parsed.data.email);
+    pushToast({ title: "Signed in to ClassPulse", variant: "success" });
+    router.push(nextPath);
+  };
+
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = signupSchema.safeParse({ name, email, password });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const i of parsed.error.issues) {
+        const k = String(i.path[0] ?? "form");
+        if (!next[k]) next[k] = i.message;
+      }
+      setErrors(next);
+      return;
+    }
+    signUpAccount(parsed.data.name, parsed.data.email);
+    setMode("verify");
+  };
+
+  const handleForgot = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = forgotPasswordSchema.safeParse({ email });
+    if (!parsed.success) {
+      setErrors({ email: parsed.error.issues[0]?.message ?? "Invalid email" });
+      return;
+    }
+    setInfoMessage(
+      `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
+    );
+  };
+
+  const handleReset = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = resetPasswordSchema.safeParse({ password, confirmPassword });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const i of parsed.error.issues) {
+        const k = String(i.path[0] ?? "form");
+        if (!next[k]) next[k] = i.message;
+      }
+      setErrors(next);
+      return;
+    }
+    pushToast({
+      title: "Password updated",
+      description: "You can now continue to your class feed.",
+      variant: "success",
+    });
+    router.push("/dashboard");
+  };
+
+  return (
+    <div className="w-full max-w-[390px] mx-auto flex flex-col gap-5">
+      {/* Wordmark */}
+      <Link href="/" className="flex items-center justify-center gap-2.5">
+        <img
+          src="/branding/classpulse-logo.svg"
+          alt=""
+          className="w-7 h-7 rounded-sm"
+        />
+        <span className="text-headline-md text-on-surface">ClassPulse</span>
+      </Link>
+
+      {/* Mode Switcher Pills matching Stitch Sign-In prototype */}
+      <div
+        role="group"
+        aria-label="Auth screen state"
+        className="flex flex-wrap items-center justify-center gap-1.5"
+      >
+        {(
+          [
+            { id: "login", label: "Sign in" },
+            { id: "signup", label: "Create account" },
+            { id: "forgot", label: "Reset password" },
+            { id: "verify", label: "Check email" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => {
+              setMode(tab.id);
+              setErrors({});
+              setInfoMessage(null);
+            }}
+            className={`px-2.5 py-1 rounded-full text-label-md border transition-colors ${
+              mode === tab.id
+                ? "bg-primary text-on-primary border-primary"
+                : "bg-surface text-on-surface-muted border-outline hover:text-on-surface"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "login" && (
+        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1 text-center">
+            <h1 className="text-headline-md text-on-surface">
+              Sign in to ClassPulse
+            </h1>
+            <p className="text-body-sm text-on-surface-muted">
+              Check your class deadlines in one place.
+            </p>
+          </div>
+
+          <Button
+            variant="secondary"
+            onClick={() => {
+              switchPersona("user-zainab");
+              router.push(nextPath);
+            }}
+            className="w-full"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </Button>
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-outline" />
+            <span className="text-label-md text-on-surface-muted">or</span>
+            <div className="h-px flex-1 bg-outline" />
+          </div>
+
+          <form onSubmit={handleLogin} className="flex flex-col gap-3">
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrors((p) => ({ ...p, email: "" }));
+              }}
+              error={errors.email}
+              required
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-label-md text-on-surface">Password</span>
+                <button
+                  type="button"
+                  onClick={() => setMode("forgot")}
+                  className="text-label-md text-primary hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <Input
+                label=""
+                type="password"
+                aria-label="Password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setErrors((p) => ({ ...p, password: "" }));
+                }}
+                error={errors.password}
+                required
+              />
+            </div>
+
+            <Button type="submit" className="w-full mt-1">
+              Sign in
+            </Button>
+          </form>
+
+          <p className="text-center text-body-sm text-on-surface-muted">
+            New to ClassPulse?{" "}
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className="text-label-md text-primary hover:underline"
+            >
+              Create account
+            </button>
+          </p>
+        </section>
+      )}
+
+      {mode === "signup" && (
+        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1 text-center">
+            <h1 className="text-headline-md text-on-surface">
+              Create your account
+            </h1>
+            <p className="text-body-sm text-on-surface-muted">
+              Join your cohort with your university email.
+            </p>
+          </div>
+
+          <form onSubmit={handleSignup} className="flex flex-col gap-3">
+            <Input
+              label="Full name"
+              placeholder="e.g., Zainab Tariq"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setErrors((p) => ({ ...p, name: "" }));
+              }}
+              error={errors.name}
+              required
+            />
+            <Input
+              label="Email"
+              type="email"
+              placeholder="you@university.edu.pk"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrors((p) => ({ ...p, email: "" }));
+              }}
+              error={errors.email}
+              required
+            />
+            <Input
+              label="Password"
+              type="password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors((p) => ({ ...p, password: "" }));
+              }}
+              error={errors.password}
+              required
+            />
+            <Button type="submit" className="w-full mt-1">
+              Create account
+            </Button>
+          </form>
+
+          <p className="text-center text-body-sm text-on-surface-muted">
+            Already have an account?{" "}
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="text-label-md text-primary hover:underline"
+            >
+              Sign in
+            </button>
+          </p>
+        </section>
+      )}
+
+      {mode === "forgot" && (
+        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1 text-center">
+            <h1 className="text-headline-md text-on-surface">Reset password</h1>
+            <p className="text-body-sm text-on-surface-muted">
+              Enter your email to receive a password reset link.
+            </p>
+          </div>
+
+          {infoMessage && (
+            <div
+              role="status"
+              className="p-3 rounded-md bg-status-done-bg border border-status-done-border text-body-sm text-status-done-text flex items-start gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{infoMessage}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleForgot} className="flex flex-col gap-3">
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrors({});
+              }}
+              error={errors.email}
+              required
+            />
+            <Button type="submit" className="w-full">
+              Send reset link
+            </Button>
+          </form>
+
+          <div className="flex items-center justify-between text-label-md">
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="text-primary hover:underline"
+            >
+              Back to sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("reset")}
+              className="text-on-surface-muted hover:text-on-surface"
+            >
+              Enter new password →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {mode === "verify" && (
+        <section className="bg-surface border border-outline rounded-lg p-6 text-center flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-primary-container text-primary flex items-center justify-center">
+            <MailCheck className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-headline-md text-on-surface">Check your email</h1>
+            <p className="text-body-sm text-on-surface-muted">
+              We sent a confirmation link to <strong>{email}</strong>. Open the
+              link to verify your account and join your class.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 w-full">
+            <Button onClick={() => router.push("/join")}>
+              Continue to join class
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                pushToast({
+                  title: "Verification email resent",
+                  description: email,
+                })
+              }
+            >
+              Resend verification email
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {mode === "reset" && (
+        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1 text-center">
+            <h1 className="text-headline-md text-on-surface">
+              Set new password
+            </h1>
+            <p className="text-body-sm text-on-surface-muted">
+              Choose a new password for {email}.
+            </p>
+          </div>
+          <form onSubmit={handleReset} className="flex flex-col gap-3">
+            <Input
+              label="New password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={errors.password}
+              required
+            />
+            <Input
+              label="Confirm password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              error={errors.confirmPassword}
+              required
+            />
+            <Button type="submit" className="w-full">
+              Save new password
+            </Button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}

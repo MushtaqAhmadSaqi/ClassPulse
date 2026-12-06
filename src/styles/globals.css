@@ -1,0 +1,203 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme {
+  --color-surface-canvas: var(--cp-surface-canvas);
+  --color-surface: var(--cp-surface);
+  --color-surface-container: var(--cp-surface-container);
+
+  --color-on-surface: var(--cp-on-surface);
+  --color-on-surface-muted: var(--cp-on-surface-muted);
+  --color-outline: var(--cp-outline);
+  --color-outline-strong: var(--cp-outline-strong);
+
+  --color-primary: var(--cp-primary);
+  --color-on-primary: var(--cp-on-primary);
+  --color-primary-hover: var(--cp-primary-hover);
+  --color-primary-container: var(--cp-primary-container);
+  --color-on-primary-container: var(--cp-on-primary-container);
+
+  --color-urgency-critical-bg: var(--cp-urgency-critical-bg);
+  --color-urgency-critical-text: var(--cp-urgency-critical-text);
+  --color-urgency-critical-border: var(--cp-urgency-critical-border);
+
+  --color-urgency-soon-bg: var(--cp-urgency-soon-bg);
+  --color-urgency-soon-text: var(--cp-urgency-soon-text);
+  --color-urgency-soon-border: var(--cp-urgency-soon-border);
+
+  --color-urgency-upcoming-bg: var(--cp-urgency-upcoming-bg);
+  --color-urgency-upcoming-text: var(--cp-urgency-upcoming-text);
+  --color-urgency-upcoming-border: var(--cp-urgency-upcoming-border);
+
+  --color-urgency-later-bg: var(--cp-urgency-later-bg);
+  --color-urgency-later-text: var(--cp-urgency-later-text);
+  --color-urgency-later-border: var(--cp-urgency-later-border);
+
+  --color-status-done-bg: var(--cp-status-done-bg);
+  --color-status-done-text: var(--cp-status-done-text);
+  --color-status-done-border: var(--cp-status-done-border);
+
+  --color-status-cancelled-bg: var(--cp-status-cancelled-bg);
+  --color-status-cancelled-text: var(--cp-status-cancelled-text);
+  --color-status-cancelled-border: var(--cp-status-cancelled-border);
+
+  --color-warning-banner-bg: var(--cp-warning-banner-bg);
+  --color-warning-banner-text: var(--cp-warning-banner-text);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-overlay: var(--cp-shadow-overlay);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--cp-surface-canvas);
+    color: var(--cp-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Typography helper classes matching Stitch design tokens */
+.text-headline-lg {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.4px;
+  font-weight: 700;
+}
+
+.text-headline-md {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.3px;
+  font-weight: 600;
+}
+
+.text-title-lg {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+}
+
+.text-title-md {
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: -0.1px;
+  font-weight: 600;
+}
+
+.text-body-md {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-body-sm {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-label-lg {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0px;
+  font-weight: 500;
+}
+
+.text-label-md {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+  font-weight: 500;
+}
+
+.text-label-sm {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.2px;
+  font-weight: 600;
+}
+
+.text-mono-code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+/* Subtle overlay & sheet enter motion */
+@keyframes cp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cp-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cp-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cp-animate-fade {
+  animation: cp-fade-in var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+.cp-animate-sheet {
+  animation: cp-sheet-up var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+.cp-animate-modal {
+  animation: cp-modal-pop var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-animate-fade,
+  .cp-animate-sheet,
+  .cp-animate-modal {
+    animation: none !important;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}
