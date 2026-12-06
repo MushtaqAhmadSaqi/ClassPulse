@@ -36,7 +36,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
     <div className="w-full max-w-[390px] mx-auto px-4 py-10">
       <div className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <div className="cp-status-icon mb-1 grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
+          <div className="mb-1 grid size-12 place-items-center rounded-lg bg-accent-container text-accent">
             <Link2 className="size-6" aria-hidden="true" />
           </div>
           <h1 className="cp-page-title">Join your class</h1>

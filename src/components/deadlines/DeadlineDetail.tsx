@@ -158,7 +158,7 @@ export function DeadlineDetail({
             lifecycle={deadline.lifecycle}
           />
           {deadline.schedulingRevision > 1 && !isCancelled && (
-            <span className="px-2 py-0.5 rounded-full bg-surface-container border border-outline text-label-sm text-on-surface-muted">
+            <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-sm text-on-surface-muted">
               Updated
             </span>
           )}
@@ -167,7 +167,7 @@ export function DeadlineDetail({
         {/* Title & Course */}
         <div className="flex flex-col gap-1">
           <h1
-            className={`cp-page-title [overflow-wrap:anywhere] ${
+            className={`${isModal ? "text-headline-lg" : "cp-page-title"} [overflow-wrap:anywhere] ${
               isCancelled || isDone
                 ? "line-through text-on-surface-muted"
                 : "text-on-surface"
@@ -179,14 +179,14 @@ export function DeadlineDetail({
         </div>
 
         {/* Timestamp Container */}
-        <div className="rounded-md border border-outline bg-primary-container p-3.5 flex items-center gap-3">
+        <div className="rounded-md border border-outline bg-surface-canvas p-3.5 flex items-center gap-3">
           <Clock
             className="w-5 h-5 text-primary shrink-0"
             aria-hidden="true"
           />
           <div className="flex flex-col gap-0.5">
-            <span className="text-label-md text-on-primary-container">{isCancelled ? "Original due time" : "Due time"}</span>
-            <time dateTime={deadline.dueAt} className="text-title-lg tabular-nums text-on-primary-container">
+            <span className="text-body-sm text-on-surface-muted">{isCancelled ? "Original due time" : "Due time"}</span>
+            <time dateTime={deadline.dueAt} className="text-label-lg tabular-nums text-on-surface">
               {formatDueDatePKT(deadline.dueAt)}
             </time>
           </div>

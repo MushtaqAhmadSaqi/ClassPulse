@@ -150,7 +150,7 @@ function AddDeadlineModalContent({
         maxWidthClass="max-w-lg"
       >
         <div className="px-5 py-10 flex flex-col items-center text-center gap-4">
-          <div className="cp-status-icon grid size-14 place-items-center rounded-lg border border-status-done-border bg-status-done-bg text-status-done-text">
+          <div className="grid size-14 place-items-center rounded-lg border border-status-done-border bg-status-done-bg text-status-done-text">
             <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1 max-w-xs">

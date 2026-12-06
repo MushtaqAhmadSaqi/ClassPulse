@@ -84,14 +84,17 @@ describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
       ["--cp-on-surface-muted", "--cp-surface"],
       ["--cp-on-surface-muted", "--cp-surface-canvas"],
       ["--cp-on-primary", "--cp-primary"],
+      ["--cp-on-primary", "--cp-primary-hover"],
       ["--cp-primary", "--cp-primary-container"],
       ["--cp-on-primary-container", "--cp-primary-container"],
+      ["--cp-accent", "--cp-accent-container"],
       ["--cp-urgency-critical-text", "--cp-urgency-critical-bg"],
       ["--cp-urgency-soon-text", "--cp-urgency-soon-bg"],
       ["--cp-urgency-upcoming-text", "--cp-urgency-upcoming-bg"],
       ["--cp-urgency-later-text", "--cp-urgency-later-bg"],
       ["--cp-status-done-text", "--cp-status-done-bg"],
       ["--cp-status-cancelled-text", "--cp-status-cancelled-bg"],
+      ["--cp-status-cancelled-text", "--cp-status-cancelled-hover"],
       ["--cp-warning-banner-text", "--cp-warning-banner-bg"],
     ];
 
@@ -104,26 +107,30 @@ describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
     }
   });
 
-  it("meets >= 3.0:1 non-text contrast for form control borders (WCAG 1.4.11)", () => {
-    const ratio = contrastRatio(
-      parseColor(tokens["--cp-outline-control"]),
-      parseColor(tokens["--cp-surface"])
-    );
-    expect(ratio).toBeGreaterThanOrEqual(3.0);
+  it("meets >= 3.0:1 contrast for focus indicators and control borders", () => {
+    for (const mark of ["--cp-outline-control", "--cp-focus"]) {
+      for (const surface of ["--cp-surface", "--cp-surface-canvas", "--cp-primary-container"]) {
+        const ratio = contrastRatio(parseColor(tokens[mark]), parseColor(tokens[surface]));
+        expect(ratio, `${mark} on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
   it("maintains high legibility on Liquid Glass over worst-case accent backdrops", () => {
     const ink = parseColor(tokens["--cp-on-surface"]);
-    const glass = parseColor(tokens["--cp-glass-bg"]);
+    const mutedInk = parseColor(tokens["--cp-on-surface-muted"]);
     const worstBackdrops = [
       parseColor(tokens["--cp-primary"]),
       parseColor(tokens["--cp-urgency-critical-text"]),
       parseColor(tokens["--cp-on-surface"]),
     ];
 
-    for (const backdrop of worstBackdrops) {
-      const blended = compositeOver(glass, backdrop);
-      expect(contrastRatio(ink, blended)).toBeGreaterThanOrEqual(10.0);
+    for (const surface of ["--cp-glass-bg", "--cp-acrylic-bg"]) {
+      for (const backdrop of worstBackdrops) {
+        const blended = compositeOver(parseColor(tokens[surface]), backdrop);
+        expect(contrastRatio(ink, blended)).toBeGreaterThanOrEqual(10);
+        expect(contrastRatio(mutedInk, blended)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -132,7 +139,6 @@ describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
       path.resolve(process.cwd(), "src/styles/globals.css"),
       "utf8"
     );
-    expect(globalsCss).toContain(".cp-glass-header");
     expect(globalsCss).toContain(".cp-glass-nav");
     expect(globalsCss).toContain(".cp-acrylic");
     expect(globalsCss).toContain("@supports (backdrop-filter: blur(1px))");

@@ -47,7 +47,7 @@ export function OfflineDeadlineFeed() {
       <div className="bg-surface border-b border-outline px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
         {showDemoControls ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-label-sm uppercase tracking-wider text-on-surface-muted mr-1">
+            <span className="text-label-md text-on-surface-muted mr-1">
               Preview:
             </span>
             {(
@@ -65,9 +65,9 @@ export function OfflineDeadlineFeed() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPreviewMode(item.id)}
-                  className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? "bg-primary text-on-primary border-primary"
+                      ? "cp-selected"
                       : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
                   }`}
                 >
@@ -147,7 +147,7 @@ export function OfflineDeadlineFeed() {
                     />
                   </div>
                   <h2
-                    className={`text-title-lg line-clamp-2 break-words ${
+                    className={`text-deadline-title [overflow-wrap:anywhere] ${
                       isDone
                         ? "line-through text-on-surface-muted"
                         : "text-on-surface"
@@ -155,7 +155,7 @@ export function OfflineDeadlineFeed() {
                   >
                     {d.title}
                   </h2>
-                  <time dateTime={d.dueAt} className="text-label-lg text-on-surface tabular-nums">
+                  <time dateTime={d.dueAt} className="text-body-sm text-on-surface-muted tabular-nums">
                     {formatDueDatePKT(d.dueAt)}
                   </time>
                 </article>
@@ -165,7 +165,7 @@ export function OfflineDeadlineFeed() {
         </main>
       ) : (
         <main className="flex-1 px-4 py-16 flex flex-col items-center justify-center text-center gap-4">
-          <div className="cp-status-icon grid size-14 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
+          <div className="grid size-14 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
             <WifiOff className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1 max-w-xs">

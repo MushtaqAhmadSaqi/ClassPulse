@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CalendarClock, Clock3, ExternalLink, Pencil } from "lucide-react";
+import { Clock3, ExternalLink, Pencil } from "lucide-react";
 import type { Deadline } from "@/types";
 import { formatDueDatePKT } from "@/lib/dates";
 import { CategoryBadge } from "@/components/ui/Badge";
@@ -29,55 +29,38 @@ export function DeadlineCard({
   onEdit?: (deadline: Deadline) => void;
 }) {
   const isCancelled = deadline.lifecycle === "cancelled";
+  const Title = featured ? "h2" : "h3";
 
   return (
     <article
       className={`min-w-0 bg-surface flex items-start justify-between gap-2.5 transition-colors duration-[var(--cp-duration-state)] ${
         featured
-          ? "rounded-lg border border-outline border-l-[3px] border-l-accent p-4 sm:p-5"
+          ? "rounded-lg border border-outline border-l-[3px] border-l-primary p-4 sm:p-5"
           : "rounded-md border border-outline p-3.5 hover:border-outline-control sm:p-4"
       }`}
     >
       <Link
         href={`/dashboard/deadlines/${deadline.id}`}
-        className="flex min-w-0 flex-1 flex-col gap-2 rounded-sm text-left"
+        className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-sm text-left"
       >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          {featured ? (
-            <h2 className="inline-flex items-center gap-1.5 text-label-lg text-primary">
-              <CalendarClock className="size-4" aria-hidden="true" />
-              Next deadline
-            </h2>
-          ) : (
-            <CategoryBadge category={deadline.category} />
-          )}
-          <CountdownBadge
-            dueAt={deadline.dueAt}
-            nowMs={nowMs}
-            isDone={isDone}
-            lifecycle={deadline.lifecycle}
-          />
-        </div>
-
-        <h3
+        {featured && <span className="text-label-md text-primary">Next deadline</span>}
+        <Title
           className={`${
-            featured ? "text-spotlight-title" : "text-title-lg"
-          } line-clamp-2 [overflow-wrap:anywhere] ${
+            featured ? "text-spotlight-title" : "text-deadline-title"
+          } [overflow-wrap:anywhere] ${
             isDone || isCancelled
               ? "line-through text-on-surface-muted"
               : "text-on-surface"
           }`}
         >
           {deadline.title}
-        </h3>
+        </Title>
 
         <time
           dateTime={deadline.dueAt}
-          className={`inline-flex items-start gap-1.5 tabular-nums ${featured ? "text-[1rem] leading-6 font-semibold" : "text-label-lg"} ${
-            isDone || isCancelled ? "text-on-surface-muted" : "text-on-surface"
-          }`}
+          className={`inline-flex items-start gap-1.5 tabular-nums ${featured ? "text-body-md text-on-surface" : "text-body-sm text-on-surface-muted"}`}
         >
-          <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
           {formatDueDatePKT(deadline.dueAt)}
         </time>
 
@@ -85,7 +68,13 @@ export function DeadlineCard({
           <span className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
             {deadline.course}
           </span>
-          {featured && <CategoryBadge category={deadline.category} />}
+          <CategoryBadge category={deadline.category} />
+          <CountdownBadge
+            dueAt={deadline.dueAt}
+            nowMs={nowMs}
+            isDone={isDone}
+            lifecycle={deadline.lifecycle}
+          />
           {deadline.portalUrl && !isCancelled && (
             <span className="inline-flex items-center gap-1 text-label-sm text-on-surface-muted">
               <ExternalLink className="size-3" aria-hidden="true" />

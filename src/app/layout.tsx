@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Manrope, Source_Sans_3 } from "next/font/google";
 import "@/styles/globals.css";
 import { ClassPulseProvider } from "@/context/ClassPulseContext";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 
-const inter = Inter({
+const headings = Manrope({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-manrope",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const body = Source_Sans_3({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-source-sans",
   display: "swap",
 });
 
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4338CA",
+  themeColor: "#F7F5EF",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -55,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${headings.variable} ${body.variable}`}
     >
       <body className="bg-surface-canvas text-on-surface font-sans antialiased">
         <ClassPulseProvider>

@@ -26,12 +26,12 @@ export const REMINDER_TIERS_HOURS = [48, 24, 2] as const;
 export type ReminderTierHours = (typeof REMINDER_TIERS_HOURS)[number];
 
 /**
- * Classifies a deadline into one of the semantic urgency bands from the Stitch design system:
+ * Classifies a deadline into a semantic urgency band:
  * - past: < 0ms
  * - critical (Rose): < 2h
  * - soon (Amber): 2h to < 24h
- * - upcoming (Blue): 24h to < 48h
- * - later (Slate): >= 48h
+ * - upcoming (muted amber): 24h to < 48h
+ * - later (neutral): >= 48h
  */
 export function getUrgencyBand(dueAtIso: string, nowMs: number = Date.now()): UrgencyBand {
   const diffMs = new Date(dueAtIso).getTime() - nowMs;

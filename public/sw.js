@@ -3,7 +3,8 @@ const SHELL_CACHE = "classpulse-shell-v1";
 const PRECACHE_URLS = [
   "/offline",
   "/manifest.json",
-  "/branding/classpulse-logo.svg",
+  "/branding/classpulse-wordmark.png",
+  "/branding/classpulse-symbol.png",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png"
 ];

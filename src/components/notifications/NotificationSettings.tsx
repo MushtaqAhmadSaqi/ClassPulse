@@ -95,7 +95,7 @@ export function NotificationSettings() {
         {/* Device State Preview Pills (demo mode only) */}
         {showDemoControls && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-label-sm uppercase tracking-wider text-on-surface-muted mr-1">
+            <span className="text-label-md text-on-surface-muted mr-1">
               Device state:
             </span>
             {(
@@ -108,13 +108,14 @@ export function NotificationSettings() {
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={pushStatus === item.id}
                 onClick={() => {
                   setPushStatus(item.id);
                   if (item.id !== "enabled") setTestBannerVisible(false);
                 }}
-                className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   pushStatus === item.id
-                    ? "bg-primary text-on-primary border-primary"
+                    ? "cp-selected"
                     : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
                 }`}
               >
@@ -216,7 +217,7 @@ export function NotificationSettings() {
             <span className="text-title-md text-on-surface">
               Email digest fallback
             </span>
-            <span className="text-body-sm text-on-surface-muted truncate">
+            <span className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
               Send daily summary to {currentUser.email}
             </span>
           </div>

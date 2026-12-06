@@ -71,10 +71,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={resolvedType}
             aria-invalid={isInvalid}
             aria-describedby={describedBy}
-            className={`w-full min-w-0 min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:ring-2 focus:ring-primary/20 ${
+            className={`w-full min-w-0 min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors ${
               isInvalid
                 ? "border-status-cancelled-text focus:border-status-cancelled-text"
-                : "border-outline-control focus:border-primary"
+                : "border-outline-control focus:border-focus"
             } ${mono ? "font-mono text-mono-code tracking-wider uppercase" : "text-body-md"} ${
               isPassword ? "pr-11" : ""
             } ${className}`}
@@ -164,10 +164,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={inputId}
           aria-invalid={isInvalid}
           aria-describedby={describedBy}
-          className={`w-full min-h-[44px] px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-md transition-colors focus:ring-2 focus:ring-primary/20 ${
+          className={`w-full min-h-[44px] px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-md transition-colors ${
             isInvalid
               ? "border-status-cancelled-text focus:border-status-cancelled-text"
-              : "border-outline-control focus:border-primary"
+              : "border-outline-control focus:border-focus"
           } ${className}`}
           {...rest}
         />

@@ -29,7 +29,7 @@ export function NotificationBanner() {
   if (installState.isIosSafari && !installState.isDismissed) {
     return (
       <>
-        <div className="bg-primary-container/70 border border-primary/20 rounded-lg p-3.5 flex items-center justify-between gap-3">
+        <div className="bg-primary-container border border-primary/20 rounded-lg p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-md bg-surface border border-primary/20 text-primary flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" aria-hidden="true" />

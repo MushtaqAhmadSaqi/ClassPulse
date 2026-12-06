@@ -31,11 +31,12 @@ export default async function HomePage({
             className="flex items-center gap-2.5 min-h-[44px] px-1 -ml-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <img
-              src="/branding/classpulse-logo.svg"
-              alt=""
-              className="w-7 h-7 rounded-sm"
+              src="/branding/classpulse-wordmark.png"
+              alt="ClassPulse"
+              width={1200}
+              height={248}
+              className="h-auto w-[108px] sm:w-[164px]"
             />
-            <span className="text-title-lg text-on-surface">ClassPulse</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -59,11 +60,7 @@ export default async function HomePage({
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col gap-10">
         <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-7 flex flex-col gap-4">
-            <span className="self-start px-3 py-1 rounded-full bg-primary-container text-primary text-label-md border border-primary/20">
-              University Cohort Deadlines PWA
-            </span>
-
-            <h1 className="text-[28px] sm:text-[34px] leading-[1.2] tracking-[-0.6px] font-bold text-on-surface">
+            <h1 className="cp-page-title text-on-surface">
               Every class deadline in one calm, dependable feed.
             </h1>
 
@@ -79,7 +76,7 @@ export default async function HomePage({
                 href="/dashboard"
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
               >
-                <span>Open BSCS-5A Feed</span>
+                <span>Open BSCS-5A feed</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
 
@@ -94,10 +91,10 @@ export default async function HomePage({
 
           {/* Interactive-style Preview Card Stack (aligned with Phase 1 DeadlineCard) */}
           <div className="md:col-span-5 flex flex-col gap-2.5">
-            <div className="bg-surface border border-primary/35 ring-1 ring-primary/10 rounded-md p-4 flex items-start justify-between gap-3">
+            <div className="bg-surface border border-outline border-l-[3px] border-l-primary rounded-md p-4 flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary border border-primary/25 text-label-sm">
+                  <span className="px-2 py-0.5 rounded-sm bg-primary-container text-primary border border-primary/25 text-label-sm">
                     Next up
                   </span>
                   <span className="text-label-md text-on-surface-muted truncate">
@@ -106,7 +103,7 @@ export default async function HomePage({
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Quiz
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-critical-bg text-urgency-critical-text border border-urgency-critical-border text-label-md tabular-nums">
+                  <span className="px-2 py-0.5 rounded-sm bg-urgency-critical-bg text-urgency-critical-text border border-urgency-critical-border text-label-sm tabular-nums">
                     Due in 1h 35m
                   </span>
                 </div>
@@ -131,7 +128,7 @@ export default async function HomePage({
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Lab
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-soon-bg text-urgency-soon-text border border-urgency-soon-border text-label-md tabular-nums">
+                  <span className="px-2 py-0.5 rounded-sm bg-urgency-soon-bg text-urgency-soon-text border border-urgency-soon-border text-label-sm tabular-nums">
                     Due in 19h
                   </span>
                 </div>
@@ -157,8 +154,7 @@ export default async function HomePage({
               Clear urgency at a glance
             </h2>
             <p className="text-body-sm text-on-surface-muted">
-              Rose (&lt;2h), Amber (2–24h), Blue (24–48h), and Slate (48h+)
-              badges always paired with explicit text labels.
+              Countdown badges show how much time is left on each deadline.
             </p>
           </div>
 

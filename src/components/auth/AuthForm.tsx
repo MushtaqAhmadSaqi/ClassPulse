@@ -116,11 +116,12 @@ export function AuthForm({
       {/* Wordmark */}
       <Link href="/" className="flex items-center justify-center gap-2.5">
         <img
-          src="/branding/classpulse-logo.svg"
-          alt=""
-          className="w-7 h-7 rounded-sm"
+          src="/branding/classpulse-wordmark.png"
+          alt="ClassPulse"
+          width={1200}
+          height={248}
+          className="h-auto w-[200px]"
         />
-        <span className="text-headline-md text-on-surface">ClassPulse</span>
       </Link>
 
       {/* Mode Switcher Pills (demo mode only) */}
@@ -141,14 +142,15 @@ export function AuthForm({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={mode === tab.id}
               onClick={() => {
                 setMode(tab.id);
                 setErrors({});
                 setInfoMessage(null);
               }}
-              className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 mode === tab.id
-                  ? "bg-primary text-on-primary border-primary"
+                  ? "cp-selected"
                   : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
               }`}
             >
@@ -380,7 +382,7 @@ export function AuthForm({
 
       {mode === "verify" && (
         <section className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-4">
-          <div className="cp-status-icon grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
+          <div className="grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
             <MailCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">

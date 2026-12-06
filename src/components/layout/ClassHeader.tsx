@@ -98,13 +98,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Brand Wordmark */}
           <Link href="/dashboard" className="flex min-h-[44px] items-center gap-2.5 rounded-sm px-2">
             <img
-              src="/branding/classpulse-logo.svg"
-              alt=""
-              className="w-6 h-6 rounded-sm"
+              src="/branding/classpulse-wordmark.png"
+              alt="ClassPulse"
+              width={1200}
+              height={248}
+              className="h-auto w-full max-w-[180px]"
             />
-            <span className="text-title-lg text-on-surface tracking-tight">
-              ClassPulse
-            </span>
           </Link>
 
           {/* Active Class Switcher Box */}
@@ -198,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Interactive Role Preview Switcher (demo mode only) */}
           {showDemoRoleSwitcher && (
             <div className="px-2.5 py-2.5 rounded-md bg-surface-canvas border border-outline flex flex-col gap-1.5">
-              <span className="text-label-sm uppercase tracking-wider text-on-surface-muted">
+              <span className="text-label-md text-on-surface-muted">
                 Preview role
               </span>
               <div className="grid grid-cols-2 gap-1">
@@ -217,7 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       onClick={() => switchPersona(persona.id)}
                       className={`min-h-[44px] px-2 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         active
-                          ? "bg-primary text-on-primary border-primary"
+                          ? "cp-selected"
                           : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
                       }`}
                     >
@@ -278,10 +277,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobile Sticky Top Header (< lg) */}
-        <header className="lg:hidden cp-mobile-header-sticky cp-glass-header z-30 border-b px-4 pb-2 flex items-center justify-between gap-2">
+        <header className="lg:hidden cp-mobile-header-sticky z-30 border-b border-outline bg-surface px-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Link href="/dashboard" aria-label="ClassPulse home" className="grid size-11 shrink-0 place-items-center rounded-md border border-outline bg-surface">
-              <img src="/branding/classpulse-logo.svg" alt="" className="size-6" />
+              <img src="/branding/classpulse-symbol.png" alt="" width={510} height={409} className="h-auto w-8" />
             </Link>
             <div className="min-w-0 flex-1">
               <span className="sr-only">
@@ -400,7 +399,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               className="fixed right-4 top-[max(4rem,calc(3.5rem+env(safe-area-inset-top)))] lg:right-8 z-50 w-[min(360px,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)] flex flex-col bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
             >
-              <div className="cp-acrylic px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
+              <div className="bg-surface-container px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-title-md text-on-surface">Recent alerts</h2>
                   <p className="text-body-sm text-on-surface-muted">
@@ -454,7 +453,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         )}
                         {!item.read && (
                           <span
-                            className="shrink-0 rounded-full bg-primary-container px-2 py-0.5 text-label-sm text-primary"
+                            className="shrink-0 rounded-sm bg-primary-container px-2 py-0.5 text-label-sm text-primary"
                           >Unread</span>
                         )}
                       </div>
@@ -495,14 +494,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Fixed Mobile Bottom Navigation (< lg) */}
       <nav
         aria-label="Mobile primary navigation"
-        className={`lg:hidden cp-glass-nav fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-3 right-3 z-30 mx-auto max-w-md rounded-full border p-1.5 grid gap-1 ${
+        className={`lg:hidden cp-glass-nav fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-3 right-3 z-30 mx-auto max-w-md rounded-lg border p-1.5 grid gap-1 ${
           canManageAdmin || canViewRoster ? "grid-cols-3" : "grid-cols-2"
         }`}
       >
         <Link
           href="/dashboard"
           aria-current={isDeadlinesActive ? "page" : undefined}
-          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <CalendarClock className="w-5 h-5" />
           <span className="text-label-md">Deadlines</span>
@@ -511,7 +510,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/settings"
           aria-current={isSettingsActive ? "page" : undefined}
-          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Settings className="w-5 h-5" />
           <span className="text-label-md">Settings</span>
@@ -521,7 +520,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href={canManageAdmin ? "/admin" : "/settings/roster"}
             aria-current={isAdminActive || isRosterActive ? "page" : undefined}
-            className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {canManageAdmin ? (
               <ShieldCheck className="w-5 h-5" />

@@ -18,7 +18,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary:
     "bg-surface text-on-surface border border-outline-control hover:bg-surface-container",
   danger:
-    "bg-status-cancelled-bg text-status-cancelled-text border border-status-cancelled-border hover:bg-[#FEE2E2]",
+    "bg-status-cancelled-bg text-status-cancelled-text border border-status-cancelled-border hover:bg-status-cancelled-hover",
   ghost:
     "bg-transparent text-on-surface-muted border border-transparent hover:bg-surface-container hover:text-on-surface",
 };
@@ -49,7 +49,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        className={`inline-flex items-center justify-center gap-2 rounded-sm font-medium transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-55 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 disabled:opacity-55 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
         {...rest}
       >
         {loading && (

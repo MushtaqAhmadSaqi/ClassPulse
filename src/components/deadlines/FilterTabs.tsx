@@ -45,7 +45,7 @@ function FilterFields({
         <select
           value={selectedCourse}
           onChange={(event) => onCourseChange(event.target.value)}
-          className={selectClass}
+          className={`${selectClass} ${selectedCourse !== "ALL" ? "cp-selected" : ""}`}
         >
           <option value="ALL">All courses</option>
           {courses.map((course) => (
@@ -58,7 +58,7 @@ function FilterFields({
         <select
           value={selectedCategory}
           onChange={(event) => onCategoryChange(event.target.value as "ALL" | AssessmentCategory)}
-          className={selectClass}
+          className={`${selectClass} ${selectedCategory !== "ALL" ? "cp-selected" : ""}`}
         >
           <option value="ALL">All assessment types</option>
           {ASSESSMENT_CATEGORIES.map((category) => (
@@ -71,7 +71,7 @@ function FilterFields({
         <select
           value={sort}
           onChange={(event) => onSortChange(event.target.value as SortMode)}
-          className={selectClass}
+          className={`${selectClass} ${sort !== "due-asc" ? "cp-selected" : ""}`}
         >
           <option value="due-asc">By due date</option>
           <option value="course-asc">By course</option>
@@ -155,7 +155,7 @@ export function FilterTabs({
               }`}
             >
               <span>{tab.label}</span>
-              <span className="tabular-nums rounded-full bg-surface px-1.5 text-label-sm">{counts[tab.id]}</span>
+              <span className="tabular-nums text-label-sm">{counts[tab.id]}</span>
             </button>
           ))}
         </div>
@@ -170,7 +170,7 @@ export function FilterTabs({
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Search deadlines"
               aria-label="Search deadlines"
-              className="cp-search w-full min-h-[44px] rounded-sm border border-outline-control bg-surface py-2 pl-9 pr-11 text-body-md focus:border-primary"
+              className={`cp-search w-full min-h-[44px] rounded-sm border border-outline-control bg-surface py-2 pl-9 text-body-md focus:border-focus ${query ? "pr-11" : "pr-3"}`}
             />
             {query && (
               <button

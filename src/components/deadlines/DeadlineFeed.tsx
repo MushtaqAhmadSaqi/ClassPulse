@@ -118,7 +118,7 @@ function LoadedDeadlineFeed() {
     <div className="mx-auto flex w-full max-w-[60rem] flex-col gap-4 px-4 pt-5 pb-8 sm:gap-5 md:px-6 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <p className="mb-1.5 text-label-lg text-primary break-words">
+          <p className="mb-1.5 text-body-sm text-on-surface-muted break-words">
             {activeClass.name} <span aria-hidden="true">·</span> {activeClass.semester}
           </p>
           <h1 className="cp-page-title">Deadlines</h1>
@@ -148,12 +148,12 @@ function LoadedDeadlineFeed() {
       {nextDeadline && (
         <section aria-label="Next deadline" className="grid gap-3 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
           {renderDeadline(nextDeadline, true)}
-          <aside className="hidden rounded-lg border border-outline bg-primary-container p-5 xl:flex xl:flex-col xl:justify-between">
+          <aside className="hidden rounded-lg border border-outline bg-surface p-5 xl:flex xl:flex-col xl:justify-between">
             <div className="flex items-center gap-2 text-on-primary-container">
               <CalendarClock className="size-[18px] text-primary" aria-hidden="true" />
               <h2 className="text-label-lg">Due in the next 24 hours</h2>
             </div>
-            <p className="text-[2.5rem] leading-none font-bold tracking-tight text-on-primary-container tabular-nums">
+            <p className="text-[2rem] leading-none font-semibold text-on-surface tabular-nums">
               {counts.dueWithin24h}
             </p>
             <p className="text-body-sm text-on-primary-container">

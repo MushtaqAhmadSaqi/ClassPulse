@@ -4,7 +4,7 @@ import { formatCategoryLabel } from "@/lib/dates";
 
 export function CategoryBadge({ category }: { category: AssessmentCategory }) {
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-muted border border-outline text-label-md">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-muted border border-outline text-label-sm">
       {formatCategoryLabel(category)}
     </span>
   );
@@ -13,15 +13,15 @@ export function CategoryBadge({ category }: { category: AssessmentCategory }) {
 export function RoleBadge({ role }: { role: UserRole }) {
   const styles: Record<UserRole, string> = {
     admin: "bg-primary-container text-primary border-primary/25",
-    cr: "bg-urgency-upcoming-bg text-urgency-upcoming-text border-urgency-upcoming-border",
-    gr: "bg-urgency-upcoming-bg text-urgency-upcoming-text border-urgency-upcoming-border",
+    cr: "bg-surface-container text-on-surface-muted border-outline",
+    gr: "bg-surface-container text-on-surface-muted border-outline",
     student: "bg-surface-container text-on-surface-muted border-outline",
   };
   const label = role === "student" ? "Student" : role === "admin" ? "Admin" : role.toUpperCase();
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${styles[role]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md shrink-0 ${styles[role]}`}
     >
       {label}
     </span>
@@ -52,7 +52,7 @@ export function PushStatusBadge({ status }: { status: PushStatus }) {
   const entry = map[status];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${entry.className}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md shrink-0 ${entry.className}`}
     >
       {entry.label}
     </span>
@@ -75,7 +75,7 @@ export function StatusPill({
   };
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md ${styles[variant]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md ${styles[variant]}`}
     >
       {children}
     </span>
