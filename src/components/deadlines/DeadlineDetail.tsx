@@ -39,6 +39,7 @@ export function DeadlineDetail({
 }) {
   const router = useRouter();
   const {
+    hydrated,
     getDeadlineById,
     activeClass,
     completedIds,
@@ -50,6 +51,7 @@ export function DeadlineDetail({
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState("");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -57,9 +59,13 @@ export function DeadlineDetail({
     return () => window.clearInterval(id);
   }, []);
 
+  if (!hydrated) {
+    return <p role="status" className="p-5 text-body-sm text-on-surface-muted">Loading deadline…</p>;
+  }
+
   const deadline = getDeadlineById(deadlineId);
 
-  if (!deadline) {
+  if (!deadline || deadline.classId !== activeClass.id) {
     return (
       <div className="p-6 text-center flex flex-col items-center gap-3">
         <h2 className="text-headline-md text-on-surface">Deadline unavailable</h2>
@@ -85,10 +91,12 @@ export function DeadlineDetail({
       const url = `${window.location.origin}/dashboard/deadlines/${deadline.id}`;
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
-      pushToast({ title: "Deadline link copied" });
+      setActionFeedback("");
+      if (!isModal) pushToast({ title: "Deadline link copied" });
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      pushToast({ title: "Could not copy link", variant: "error" });
+      if (isModal) setActionFeedback("Could not copy the deadline link.");
+      else pushToast({ title: "Could not copy link", variant: "error" });
     }
   };
 
@@ -103,16 +111,17 @@ export function DeadlineDetail({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    pushToast({ title: "Calendar file downloaded (.ics)" });
+    if (isModal) setActionFeedback("Calendar file downloaded (.ics).");
+    else pushToast({ title: "Calendar file downloaded (.ics)" });
   };
 
   return (
-    <div className={isModal ? "p-5 flex flex-col gap-4" : "flex flex-col gap-5"}>
+    <div className={isModal ? "flex min-w-0 flex-col gap-4 p-5 sm:p-6" : "flex min-w-0 flex-col gap-4"}>
       {/* Cancelled Banner */}
       {isCancelled && (
         <div
           role="status"
-          className="p-3.5 rounded-lg bg-status-cancelled-bg border border-status-cancelled-border flex items-start gap-3"
+          className="p-3.5 rounded-md bg-status-cancelled-bg border-2 border-status-cancelled-text flex items-start gap-3"
         >
           <Ban
             className="w-5 h-5 text-status-cancelled-text shrink-0 mt-0.5"
@@ -136,7 +145,7 @@ export function DeadlineDetail({
         className={
           isModal
             ? "flex flex-col gap-4"
-            : "bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4"
+            : "bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-5"
         }
       >
         {/* Badges */}
@@ -158,7 +167,7 @@ export function DeadlineDetail({
         {/* Title & Course */}
         <div className="flex flex-col gap-1">
           <h1
-            className={`text-headline-md break-words ${
+            className={`cp-page-title [overflow-wrap:anywhere] ${
               isCancelled || isDone
                 ? "line-through text-on-surface-muted"
                 : "text-on-surface"
@@ -166,33 +175,54 @@ export function DeadlineDetail({
           >
             {deadline.title}
           </h1>
-          <p className="text-body-sm text-on-surface-muted">{deadline.course}</p>
+          <p className="text-body-md text-on-surface-muted [overflow-wrap:anywhere]">{deadline.course}</p>
         </div>
 
         {/* Timestamp Container */}
-        <div className="p-3.5 rounded-md bg-surface-container border border-outline flex items-center gap-3">
+        <div className="rounded-md border border-outline bg-primary-container p-3.5 flex items-center gap-3">
           <Clock
             className="w-5 h-5 text-primary shrink-0"
             aria-hidden="true"
           />
-          <span
-            className={`text-label-lg tabular-nums ${
-              isCancelled
-                ? "line-through text-on-surface-muted"
-                : "text-on-surface"
-            }`}
-          >
-            {formatDueDatePKT(deadline.dueAt)}
-          </span>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-label-md text-on-primary-container">{isCancelled ? "Original due time" : "Due time"}</span>
+            <time dateTime={deadline.dueAt} className="text-title-lg tabular-nums text-on-primary-container">
+              {formatDueDatePKT(deadline.dueAt)}
+            </time>
+          </div>
         </div>
 
         {/* Instructions */}
-        <div className="flex flex-col gap-1.5">
-          <h2 className="text-label-md text-on-surface-muted uppercase tracking-wider">
+        <div className="flex flex-col gap-1.5 [overflow-wrap:anywhere]">
+          <h2 className="text-title-lg">
             Instructions
           </h2>
           <SafeMarkdown content={deadline.instructions} muted={isCancelled} />
         </div>
+
+        {!isCancelled && (
+          <div className="flex flex-wrap gap-2.5">
+            {deadline.portalUrl && (
+              <a
+                href={deadline.portalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] grow items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2.5 text-label-lg text-on-primary hover:bg-primary-hover sm:grow-0"
+              >
+                <ExternalLink className="size-[18px]" aria-hidden="true" />
+                Open course portal
+              </a>
+            )}
+            {!isArchived && (
+              <CompletionToggle
+                variant="button"
+                isDone={isDone}
+                title={deadline.title}
+                onToggle={() => toggleDeadlineDone(deadline.id)}
+              />
+            )}
+          </div>
+        )}
 
         {/* Metadata */}
         <div className="pt-2 border-t border-outline flex flex-wrap items-center justify-between gap-2 text-body-sm text-on-surface-muted">
@@ -218,6 +248,7 @@ export function DeadlineDetail({
             <button
               type="button"
               onClick={handleCopyLink}
+              aria-live="polite"
               className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm bg-surface-canvas border border-outline-control hover:bg-surface-container text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {copiedLink ? (
@@ -229,9 +260,14 @@ export function DeadlineDetail({
             </button>
           </div>
         )}
+        {isModal && (
+          <div role="status" className={actionFeedback ? "text-body-sm text-on-surface-muted" : "sr-only"}>
+            {actionFeedback}
+          </div>
+        )}
       </div>
 
-      {/* Primary Actions */}
+      {/* Lifecycle actions */}
       {isCancelled ? (
         <Button
           onClick={() => {
@@ -241,41 +277,16 @@ export function DeadlineDetail({
         >
           Return to deadlines
         </Button>
-      ) : (
-        <div className="flex flex-col gap-2.5">
-          {deadline.portalUrl && (
-            <a
-              href={deadline.portalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
-            >
-              <ExternalLink className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span>Open course portal</span>
-            </a>
-          )}
-
-          {!isArchived && (
-            <CompletionToggle
-              variant="button"
-              isDone={isDone}
-              title={deadline.title}
-              onToggle={() => toggleDeadlineDone(deadline.id)}
-            />
-          )}
-
-          {canPublish && (
-            <div className="pt-2 border-t border-outline grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" onClick={() => setEditOpen(true)}>
-                <Pencil className="w-4 h-4" aria-hidden="true" />
-                <span>Edit</span>
-              </Button>
-              <Button variant="danger" onClick={() => setCancelOpen(true)}>
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                <span>Cancel deadline</span>
-              </Button>
-            </div>
-          )}
+      ) : canPublish && (
+        <div className="grid grid-cols-[1fr_1.35fr] gap-2.5 border-t border-outline pt-4">
+          <Button variant="secondary" onClick={() => setEditOpen(true)}>
+            <Pencil className="w-4 h-4" aria-hidden="true" />
+            <span>Edit</span>
+          </Button>
+          <Button variant="danger" onClick={() => setCancelOpen(true)}>
+            <Trash2 className="w-4 h-4" aria-hidden="true" />
+            <span>Cancel deadline</span>
+          </Button>
         </div>
       )}
 

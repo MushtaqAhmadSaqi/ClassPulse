@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useId, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { Deadline } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
@@ -20,6 +20,7 @@ export function CancelDeadlineDialog({
 }) {
   const { activeClass, cancelDeadline } = useClassPulse();
   const keepButtonRef = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
 
   const handleConfirm = () => {
     cancelDeadline(deadline.id);
@@ -34,6 +35,7 @@ export function CancelDeadlineDialog({
       variant="modal"
       maxWidthClass="max-w-sm"
       hideHeader
+      labelledBy={headingId}
       initialFocusRef={keepButtonRef}
     >
       <div className="p-5 flex flex-col gap-4">
@@ -41,8 +43,8 @@ export function CancelDeadlineDialog({
           <div className="w-10 h-10 rounded-full bg-status-cancelled-bg border border-status-cancelled-border text-status-cancelled-text flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-title-lg text-on-surface">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id={headingId} className="text-title-lg text-on-surface [overflow-wrap:anywhere]">
               Cancel {deadline.title}?
             </h2>
             <p className="text-body-sm text-on-surface-muted">

@@ -14,9 +14,9 @@ describe("PKT date grouping and header formatting", () => {
   const fixedNowMs = new Date("2027-03-10T09:00:00.000Z").getTime();
 
   it("formats Today and Tomorrow headings with explicit PKT calendar dates", () => {
-    expect(formatRelativeGroupHeader("Today", fixedNowMs)).toBe("Today · Wed, 10 Mar");
+    expect(formatRelativeGroupHeader("Today", fixedNowMs)).toBe("Today · Wed 10 Mar");
     expect(formatRelativeGroupHeader("Tomorrow", fixedNowMs)).toBe(
-      "Tomorrow · Thu, 11 Mar"
+      "Tomorrow · Thu 11 Mar"
     );
     expect(formatRelativeGroupHeader("This week", fixedNowMs)).toBe("This week");
     expect(formatRelativeGroupHeader("Later", fixedNowMs)).toBe("Later");

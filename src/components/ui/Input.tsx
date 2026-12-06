@@ -47,7 +47,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       (error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined);
 
     return (
-      <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
+      <div className={`flex min-w-0 flex-col gap-1.5 ${containerClassName}`}>
         {labelAction ? (
           <div className="flex items-center justify-between gap-2">
             {label && (
@@ -71,7 +71,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={resolvedType}
             aria-invalid={isInvalid}
             aria-describedby={describedBy}
-            className={`w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+            className={`w-full min-w-0 min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:ring-2 focus:ring-primary/20 ${
               isInvalid
                 ? "border-status-cancelled-text focus:border-status-cancelled-text"
                 : "border-outline-control focus:border-primary"
@@ -164,7 +164,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={inputId}
           aria-invalid={isInvalid}
           aria-describedby={describedBy}
-          className={`w-full px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+          className={`w-full min-h-[44px] px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-md transition-colors focus:ring-2 focus:ring-primary/20 ${
             isInvalid
               ? "border-status-cancelled-text focus:border-status-cancelled-text"
               : "border-outline-control focus:border-primary"

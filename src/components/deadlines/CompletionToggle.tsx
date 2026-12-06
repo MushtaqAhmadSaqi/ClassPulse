@@ -23,6 +23,7 @@ export function CompletionToggle({
         disabled={disabled}
         onClick={onToggle}
         aria-pressed={isDone}
+        aria-label={isDone ? `Done · Undo for ${title}` : `Mark done: ${title}`}
         className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-sm border text-label-lg transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
           isDone
             ? "bg-status-done-bg text-status-done-text border-status-done-border"
@@ -34,7 +35,7 @@ export function CompletionToggle({
         ) : (
           <Check className="w-[18px] h-[18px]" aria-hidden="true" />
         )}
-        <span>{isDone ? "Completed (Private to you)" : "Mark done"}</span>
+        <span>{isDone ? "Done · Undo" : "Mark done"}</span>
       </button>
     );
   }

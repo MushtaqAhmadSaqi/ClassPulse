@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import type { AssessmentCategory, DashboardTab, Deadline } from "@/types";
 import { getUrgencyBand } from "@/lib/dates";
@@ -43,6 +43,7 @@ export function useAssignments() {
     [activeClassDeadlines]
   );
 
+  const completedIdSet = useMemo(() => new Set(completedIds), [completedIds]);
   const counts = useMemo(() => {
     let upcoming = 0;
     let past = 0;
@@ -50,7 +51,7 @@ export function useAssignments() {
     let dueWithin24h = 0;
 
     for (const d of activeOnly) {
-      const isDone = completedIds.includes(d.id);
+      const isDone = completedIdSet.has(d.id);
       const band = getUrgencyBand(d.dueAt, nowMs);
       if (isDone) {
         completed += 1;
@@ -70,9 +71,9 @@ export function useAssignments() {
       dueWithin24h,
       totalActive: activeOnly.length,
     };
-  }, [activeOnly, completedIds, nowMs]);
+  }, [activeOnly, completedIdSet, nowMs]);
 
-  const filterDeadlines = (opts: {
+  const filterDeadlines = useCallback((opts: {
     tab: DashboardTab;
     course: string;
     category: "ALL" | AssessmentCategory;
@@ -81,7 +82,7 @@ export function useAssignments() {
   }): Deadline[] => {
     const q = opts.query.trim().toLowerCase();
     const list = activeOnly.filter((d) => {
-      const isDone = completedIds.includes(d.id);
+      const isDone = completedIdSet.has(d.id);
       const isPast = getUrgencyBand(d.dueAt, nowMs) === "past";
 
       if (opts.tab === "completed" && !isDone) return false;
@@ -98,7 +99,7 @@ export function useAssignments() {
       return true;
     });
 
-    return [...list].sort((a, b) => {
+    return list.sort((a, b) => {
       if (opts.sort === "course-asc") {
         return (
           a.course.localeCompare(b.course) ||
@@ -113,7 +114,7 @@ export function useAssignments() {
       }
       return new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
     });
-  };
+  }, [activeOnly, completedIdSet, nowMs]);
 
   return {
     activeClass,

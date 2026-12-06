@@ -72,7 +72,7 @@ export function NotificationSettings() {
     <div className="w-full max-w-2xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-headline-lg text-on-surface">Settings</h1>
+          <h1 className="cp-page-title mb-1.5">Settings</h1>
           <p className="text-body-sm text-on-surface-muted">
             Notifications, class invite sharing, and offline device controls
           </p>
@@ -168,7 +168,7 @@ export function NotificationSettings() {
         )}
 
         {pushStatus === "blocked" && (
-          <div className="p-3 rounded-md bg-surface-container border border-outline text-body-sm text-on-surface-muted">
+          <div className="p-3 rounded-md bg-warning-banner-bg border-2 border-warning-border text-body-sm text-warning-banner-text">
             Open your browser&apos;s site permissions (lock icon in the address
             bar), set Notifications to <strong>Allow</strong>, then reload.
           </div>

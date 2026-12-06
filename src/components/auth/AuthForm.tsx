@@ -159,9 +159,9 @@ export function AuthForm({
       )}
 
       {mode === "login" && (
-        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
-            <h1 className="text-headline-md text-on-surface">
+            <h1 className="cp-page-title">
               Sign in to ClassPulse
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -259,9 +259,9 @@ export function AuthForm({
       )}
 
       {mode === "signup" && (
-        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
-            <h1 className="text-headline-md text-on-surface">
+            <h1 className="cp-page-title">
               Create your account
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -324,9 +324,9 @@ export function AuthForm({
       )}
 
       {mode === "forgot" && (
-        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
-            <h1 className="text-headline-md text-on-surface">Reset password</h1>
+            <h1 className="cp-page-title">Reset password</h1>
             <p className="text-body-sm text-on-surface-muted">
               Enter your email to receive a password reset link.
             </p>
@@ -380,11 +380,11 @@ export function AuthForm({
 
       {mode === "verify" && (
         <section className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-primary-container text-primary flex items-center justify-center">
+          <div className="cp-status-icon grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
             <MailCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-headline-md text-on-surface">Check your email</h1>
+            <h1 className="cp-page-title">Check your email</h1>
             <p className="text-body-sm text-on-surface-muted">
               We sent a confirmation link to <strong>{email}</strong>. Open the
               link to verify your account and join your class.
@@ -410,9 +410,9 @@ export function AuthForm({
       )}
 
       {mode === "reset" && (
-        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
-            <h1 className="text-headline-md text-on-surface">
+            <h1 className="cp-page-title">
               Set new password
             </h1>
             <p className="text-body-sm text-on-surface-muted">

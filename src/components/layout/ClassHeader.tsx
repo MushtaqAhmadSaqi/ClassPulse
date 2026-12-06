@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -39,6 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useClassPulse();
   const { role, canViewRoster, canManageAdmin, isArchived } = useUserRole();
   const [bellOpen, setBellOpen] = useState(false);
+  const alertsId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
   const bellTriggerRef = useRef<HTMLButtonElement | null>(null);
   const showDemoRoleSwitcher = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -92,10 +93,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-canvas text-on-surface">
       {/* Desktop Fixed Left Sidebar (240px) */}
-      <aside className="hidden lg:flex w-[240px] shrink-0 bg-surface border-r border-outline min-h-screen sticky top-0 max-h-screen flex-col justify-between p-4">
+      <aside className="hidden lg:flex w-[232px] shrink-0 bg-surface border-r border-outline h-dvh sticky top-0 flex-col justify-between p-4">
         <div className="flex flex-col gap-5 overflow-y-auto">
           {/* Brand Wordmark */}
-          <Link href="/dashboard" className="flex items-center gap-2.5 px-2 pt-1">
+          <Link href="/dashboard" className="flex min-h-[44px] items-center gap-2.5 rounded-sm px-2">
             <img
               src="/branding/classpulse-logo.svg"
               alt=""
@@ -117,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="Switch active class"
                 value={activeClass.id}
                 onChange={(e) => switchCohort(e.target.value)}
-                className="w-full appearance-none bg-transparent pr-6 text-title-md text-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                className="w-full min-h-[44px] appearance-none bg-transparent pr-6 text-title-md text-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -212,6 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       key={persona.id}
                       type="button"
+                        aria-pressed={active}
                       onClick={() => switchPersona(persona.id)}
                       className={`min-h-[44px] px-2 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         active
@@ -258,17 +260,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {isOffline && (
           <div
             role="status"
-            className="bg-warning-banner-bg text-warning-banner-text border-b border-urgency-soon-border px-4 py-2 flex items-center justify-between gap-2"
+            className="bg-warning-banner-bg text-warning-banner-text border-b-2 border-warning-border px-4 py-1 flex flex-wrap items-center justify-between gap-x-3"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <WifiOff className="w-4 h-4 shrink-0" />
-              <span className="text-label-md truncate">
+              <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="text-label-md">
                 Offline · Last synced {formatShortDateTimePKT(lastSyncedAt)}
               </span>
             </div>
             <Link
               href="/offline"
-              className="text-label-md underline font-semibold shrink-0"
+              className="inline-flex min-h-[44px] items-center text-label-md underline font-semibold shrink-0"
             >
               Offline view
             </Link>
@@ -276,28 +278,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobile Sticky Top Header (< lg) */}
-        <header className="lg:hidden cp-mobile-header-sticky cp-glass-header z-30 border-b px-4 py-2 flex items-center justify-between gap-2">
-          <div className="flex flex-col min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="w-2 h-2 rounded-full bg-primary shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-label-md text-primary truncate">
-                ClassPulse{roleTag ? ` · ${roleTag}` : ""}
+        <header className="lg:hidden cp-mobile-header-sticky cp-glass-header z-30 border-b px-4 pb-2 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link href="/dashboard" aria-label="ClassPulse home" className="grid size-11 shrink-0 place-items-center rounded-md border border-outline bg-surface">
+              <img src="/branding/classpulse-logo.svg" alt="" className="size-6" />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <span className="sr-only">
+                ClassPulse{roleTag ? ` · ${roleTag}` : ""}{isArchived ? " · Archived" : ""}
               </span>
-              {isArchived && <StatusPill variant="archived">Archived</StatusPill>}
-            </div>
-            <div className="flex items-center gap-1 min-w-0">
               <select
                 aria-label="Switch active class"
                 value={activeClass.id}
                 onChange={(e) => switchCohort(e.target.value)}
-                className="w-full min-h-[36px] bg-transparent text-title-lg text-on-surface truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full min-h-[44px] bg-transparent text-label-lg text-on-surface truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.semester}
+                    {c.name}{c.status === "archived" ? " (Archived)" : ""}
                   </option>
                 ))}
               </select>
@@ -331,16 +329,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </select>
             )}
 
-            {canViewRoster && (
-              <Link
-                href={canManageAdmin ? "/admin" : "/settings/roster"}
-                aria-label={canManageAdmin ? "Class admin" : "Class roster"}
-                className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-muted hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <Users className="w-5 h-5" />
-              </Link>
-            )}
-
             <button
               type="button"
               onClick={(e) => {
@@ -349,6 +337,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               aria-label={bellAriaLabel}
               aria-expanded={bellOpen}
+              aria-haspopup="dialog"
+              aria-controls={bellOpen ? alertsId : undefined}
               className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-muted hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Bell className="w-5 h-5" />
@@ -363,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Desktop Top Utility Bar Bell Trigger */}
-        <div className="hidden lg:flex items-center justify-end px-8 pt-4 pb-0 max-w-3xl w-full mx-auto">
+        <div className="hidden lg:flex items-center justify-end px-8 pt-4 pb-0 max-w-[60rem] w-full mx-auto">
           <div className="relative flex items-center gap-2">
             <RoleBadge role={role} />
             <button
@@ -374,6 +364,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               aria-label={bellAriaLabel}
               aria-expanded={bellOpen}
+              aria-haspopup="dialog"
+              aria-controls={bellOpen ? alertsId : undefined}
               className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm bg-surface border border-outline-control text-on-surface-muted hover:text-on-surface hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Bell className="w-5 h-5" />
@@ -396,11 +388,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="fixed inset-0 z-40"
             />
             <div
+              id={alertsId}
               ref={popoverRef}
               role="dialog"
               aria-label="Recent alerts"
               tabIndex={-1}
-              className="fixed right-4 top-16 lg:right-8 lg:top-16 z-50 w-[min(360px,calc(100vw-2rem))] bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
+              onBlur={(event) => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                  setBellOpen(false);
+                }
+              }}
+              className="fixed right-4 top-[max(4rem,calc(3.5rem+env(safe-area-inset-top)))] lg:right-8 z-50 w-[min(360px,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)] flex flex-col bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
             >
               <div className="cp-acrylic px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
                 <div>
@@ -412,7 +410,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {unreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={markAllAlertsRead}
+                    onClick={() => {
+                      popoverRef.current?.focus();
+                      markAllAlertsRead();
+                    }}
                     className="inline-flex items-center gap-1 min-h-[44px] px-2.5 rounded-sm text-label-md text-primary hover:bg-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <CheckCheck className="w-4 h-4" />
@@ -433,15 +434,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         item.read ? "bg-surface" : "bg-primary-container/35"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                         {item.deadlineId ? (
                           <Link
                             href={`/dashboard/deadlines/${item.deadlineId}`}
                             onClick={() => {
                               markAlertRead(item.id);
+                              bellTriggerRef.current?.focus({ preventScroll: true });
                               setBellOpen(false);
                             }}
-                            className="text-label-lg text-on-surface hover:text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex min-h-[44px] min-w-0 items-center break-words text-label-lg text-on-surface hover:text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             {item.title}
                           </Link>
@@ -452,9 +454,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         )}
                         {!item.read && (
                           <span
-                            aria-hidden="true"
-                            className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5"
-                          />
+                            className="shrink-0 rounded-full bg-primary-container px-2 py-0.5 text-label-sm text-primary"
+                          >Unread</span>
                         )}
                       </div>
                       <p className="text-body-sm text-on-surface-muted">{item.body}</p>
@@ -465,7 +466,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ))
                 )}
               </div>
-              <div className="cp-acrylic px-3 py-1.5 border-t border-outline flex items-center justify-between">
+              <div className="bg-surface px-3 py-1.5 border-t border-outline flex items-center justify-between">
                 <Link
                   href="/settings"
                   onClick={() => setBellOpen(false)}
@@ -494,18 +495,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Fixed Mobile Bottom Navigation (< lg) */}
       <nav
         aria-label="Mobile primary navigation"
-        className={`lg:hidden cp-glass-nav fixed bottom-0 left-0 right-0 z-30 border-t px-3 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom,0px))] grid gap-1 ${
+        className={`lg:hidden cp-glass-nav fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-3 right-3 z-30 mx-auto max-w-md rounded-full border p-1.5 grid gap-1 ${
           canManageAdmin || canViewRoster ? "grid-cols-3" : "grid-cols-2"
         }`}
       >
         <Link
           href="/dashboard"
           aria-current={isDeadlinesActive ? "page" : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            isDeadlinesActive
-              ? "text-primary bg-primary-container/60"
-              : "text-on-surface-muted"
-          }`}
+          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <CalendarClock className="w-5 h-5" />
           <span className="text-label-md">Deadlines</span>
@@ -514,11 +511,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/settings"
           aria-current={isSettingsActive ? "page" : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            isSettingsActive
-              ? "text-primary bg-primary-container/60"
-              : "text-on-surface-muted"
-          }`}
+          className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Settings className="w-5 h-5" />
           <span className="text-label-md">Settings</span>
@@ -528,11 +521,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href={canManageAdmin ? "/admin" : "/settings/roster"}
             aria-current={isAdminActive || isRosterActive ? "page" : undefined}
-            className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              isAdminActive || isRosterActive
-                ? "text-primary bg-primary-container/60"
-                : "text-on-surface-muted"
-            }`}
+            className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-full text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {canManageAdmin ? (
               <ShieldCheck className="w-5 h-5" />

@@ -45,7 +45,7 @@ export default function RosterPage() {
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Settings</span>
           </Link>
-          <h1 className="text-headline-lg text-on-surface">Class roster</h1>
+          <h1 className="cp-page-title">Class roster</h1>
           <p className="text-body-sm text-on-surface-muted">
             {activeClass.name} · {activeClass.department} ·{" "}
             {activeClass.semester}

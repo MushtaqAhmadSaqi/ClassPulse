@@ -1006,7 +1006,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-[340px] w-[calc(100vw-2rem)] pointer-events-none"
+        className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-6 right-4 z-40 flex flex-col gap-2 max-w-[340px] w-[calc(100vw-2rem)] pointer-events-none"
       >
         {toasts.map((toast) => (
           <div
@@ -1027,7 +1027,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
                     toast.onAction?.();
                     dismissToast(toast.id);
                   }}
-                  className="px-2.5 py-1.5 rounded-sm bg-white/15 hover:bg-white/25 text-white text-label-md font-semibold transition-colors"
+                  className="min-h-[44px] px-2.5 py-1.5 rounded-sm bg-white/15 hover:bg-white/25 text-white text-label-md font-semibold transition-colors focus-visible:outline-white"
                 >
                   {toast.actionLabel}
                 </button>
@@ -1036,7 +1036,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Dismiss notification"
-                className="p-1 rounded-sm text-white/70 hover:text-white"
+                className="size-11 rounded-sm text-white/75 hover:text-white focus-visible:outline-white"
               >
                 ×
               </button>

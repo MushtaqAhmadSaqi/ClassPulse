@@ -12,7 +12,7 @@
   --cp-outline-control: #7C889E;
 
   /* Selective Liquid Glass & Acrylic Materials */
-  --cp-glass-bg: rgba(255, 255, 255, 0.88);
+  --cp-glass-bg: rgba(255, 255, 255, 0.92);
   --cp-glass-border: #DCE2EC;
   --cp-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --cp-glass-shadow-top: 0 1px 0 rgba(23, 32, 51, 0.06), 0 6px 20px rgba(23, 32, 51, 0.05);
@@ -21,6 +21,7 @@
 
   /* Brand Indigo */
   --cp-primary: #4338CA;
+  --cp-accent: #7C6CF7;
   --cp-on-primary: #FFFFFF;
   --cp-primary-hover: #372ABF;
   --cp-primary-container: #EEF2FF;
@@ -54,6 +55,7 @@
 
   --cp-warning-banner-bg: #FEF3C7;
   --cp-warning-banner-text: #78350F;
+  --cp-warning-border: #9A5B16;
 
   /* Radii */
   --cp-radius-sm: 8px;

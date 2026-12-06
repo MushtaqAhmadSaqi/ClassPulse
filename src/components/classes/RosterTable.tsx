@@ -80,7 +80,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-48">
+          <div className="relative min-w-0 flex-1 sm:w-48">
             <Search
               className="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -193,7 +193,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
             <div key={member.id} className="p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-label-lg text-on-surface truncate">
+                  <p className="text-label-lg text-on-surface [overflow-wrap:anywhere]">
                     {member.name}
                     {isSelf && (
                       <span className="ml-1.5 text-label-sm text-primary">
@@ -202,7 +202,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                     )}
                   </p>
                   {isAdminView && (
-                    <p className="text-body-sm text-on-surface-muted truncate">
+                    <p className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
                       {member.email}
                     </p>
                   )}
@@ -221,7 +221,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                         setPendingRoleChange({ member, nextRole });
                       }
                     }}
-                    className="min-h-[44px] px-3 py-2 rounded-sm bg-surface border border-outline-control text-body-sm flex-1 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                    className="min-h-[44px] min-w-0 px-3 py-2 rounded-sm bg-surface border border-outline-control text-body-sm flex-1 focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="admin">Admin</option>
                     <option value="cr">CR</option>

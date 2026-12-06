@@ -13,8 +13,7 @@ export default function InterceptedDeadlineModalPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { getDeadlineById, activeClass } = useClassPulse();
-  const deadline = getDeadlineById(id);
+  const { activeClass } = useClassPulse();
 
   const handleClose = () => {
     router.back();
@@ -25,13 +24,9 @@ export default function InterceptedDeadlineModalPage({
       open
       onClose={handleClose}
       variant="responsive"
-      maxWidthClass="max-w-lg"
-      title={deadline?.title ?? "Deadline details"}
-      subtitle={
-        deadline
-          ? `${deadline.course} · ${activeClass.name}`
-          : activeClass.name
-      }
+      maxWidthClass="max-w-xl"
+      title="Deadline details"
+      subtitle={activeClass.name}
     >
       <DeadlineDetail
         deadlineId={id}

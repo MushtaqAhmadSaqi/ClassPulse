@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 
 const openModalStack: string[] = [];
+let savedBodyOverflow = "";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -16,7 +17,12 @@ const FOCUSABLE_SELECTOR = [
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled") &&
+      !el.closest("[inert], [aria-hidden='true']") &&
+      el.getClientRects().length > 0 &&
+      getComputedStyle(el).visibility === "visible"
   );
 }
 
@@ -24,6 +30,7 @@ export interface ModalProps {
   open: boolean;
   onClose: () => void;
   title?: string;
+  labelledBy?: string;
   subtitle?: string;
   /** "responsive" renders as bottom sheet on < md and centered dialog on >= md */
   variant?: "responsive" | "modal" | "sheet";
@@ -39,6 +46,7 @@ export function Modal({
   open,
   onClose,
   title,
+  labelledBy,
   subtitle,
   variant = "responsive",
   maxWidthClass = "max-w-lg",
@@ -49,6 +57,7 @@ export function Modal({
   children,
 }: ModalProps) {
   const modalId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -63,12 +72,28 @@ export function Modal({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     openModalStack.push(modalId);
-    const prevOverflow = document.body.style.overflow;
     if (openModalStack.length === 1) {
+      savedBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
     }
 
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      if (!viewport) return;
+      const keyboardResized = viewport.scale === 1 && viewport.height < window.innerHeight;
+      dialogRef.current?.style.setProperty(
+        "--cp-dialog-height", keyboardResized ? `${viewport.height}px` : "100dvh"
+      );
+      dialogRef.current?.style.setProperty(
+        "--cp-dialog-top", keyboardResized ? `${viewport.offsetTop}px` : "0px"
+      );
+    };
+    syncViewport();
+    viewport?.addEventListener("resize", syncViewport);
+    viewport?.addEventListener("scroll", syncViewport);
+
     const focusTimer = window.requestAnimationFrame(() => {
+      if (openModalStack.at(-1) !== modalId) return;
       const panel = panelRef.current;
       if (!panel) return;
       const preferred = initialFocusRef?.current;
@@ -108,7 +133,7 @@ export function Modal({
         const active = document.activeElement as HTMLElement | null;
 
         if (e.shiftKey) {
-          if (!active || active === first || !panel.contains(active)) {
+          if (!active || active === first || active === panel || !panel.contains(active)) {
             e.preventDefault();
             last.focus();
           }
@@ -123,13 +148,16 @@ export function Modal({
     return () => {
       window.cancelAnimationFrame(focusTimer);
       window.removeEventListener("keydown", onKeyDown, true);
+      viewport?.removeEventListener("resize", syncViewport);
+      viewport?.removeEventListener("scroll", syncViewport);
+      const wasTop = openModalStack.at(-1) === modalId;
       const idx = openModalStack.lastIndexOf(modalId);
       if (idx !== -1) openModalStack.splice(idx, 1);
       if (openModalStack.length === 0) {
-        document.body.style.overflow = prevOverflow;
+        document.body.style.overflow = savedBodyOverflow;
       }
-      if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
+      if (wasTop && previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
       }
     };
   }, [open, modalId, initialFocusRef]);
@@ -149,14 +177,17 @@ export function Modal({
     ? "w-full max-w-[440px] rounded-t-xl rounded-b-none cp-animate-sheet"
     : isModalOnly
     ? `w-full ${maxWidthClass} rounded-xl cp-animate-modal`
-    : `w-full ${maxWidthClass} rounded-t-xl md:rounded-xl cp-animate-sheet md:cp-animate-modal`;
+    : `w-full ${maxWidthClass} rounded-t-xl md:rounded-xl cp-animate-sheet cp-dialog-responsive`;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={title ?? "Dialog"}
-      className={`fixed inset-0 z-50 flex ${containerAlignment}`}
+      aria-labelledby={labelledBy ?? (title && !hideHeader ? `${modalId}-title` : undefined)}
+      aria-label={labelledBy || (title && !hideHeader) ? undefined : title ?? "Dialog"}
+      aria-describedby={subtitle && !hideHeader ? `${modalId}-subtitle` : undefined}
+      className={`cp-dialog fixed inset-x-0 z-50 flex ${containerAlignment}`}
     >
       <div
         aria-hidden="true"
@@ -167,43 +198,34 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative z-10 bg-surface border border-outline shadow-[var(--cp-shadow-overlay)] max-h-[90dvh] flex flex-col overflow-hidden focus:outline-none ${surfaceShape}`}
+        className={`relative z-10 bg-surface border border-outline shadow-[var(--cp-shadow-overlay)] max-h-full flex flex-col overflow-hidden focus:outline-none ${surfaceShape}`}
       >
-        {/* Drag handle & optional header chrome */}
-        {(!isModalOnly || !hideHeader) && (
+        {!hideHeader && (
           <div className={`shrink-0 ${headerClassName}`}>
-            {!isModalOnly && (
-              <div className="flex md:hidden justify-center pt-2.5 pb-1">
-                <span className="w-10 h-1 rounded-full bg-outline-strong" aria-hidden="true" />
+            <div className="px-5 py-3 border-b border-outline flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                {title && (
+                  <h2 id={`${modalId}-title`} className="text-title-lg text-on-surface break-words">{title}</h2>
+                )}
+                {subtitle && (
+                  <p id={`${modalId}-subtitle`} className="text-body-sm text-on-surface-muted break-words">
+                    {subtitle}
+                  </p>
+                )}
               </div>
-            )}
-
-            {!hideHeader && (
-              <div className="px-5 py-3.5 border-b border-outline flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  {title && (
-                    <h2 className="text-title-lg text-on-surface truncate">{title}</h2>
-                  )}
-                  {subtitle && (
-                    <p className="text-body-sm text-on-surface-muted truncate">
-                      {subtitle}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close"
-                  className="w-[44px] h-[44px] -mr-2 inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="w-[44px] h-[44px] -mr-2 inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         )}
 
-        <div className="overflow-y-auto overscroll-contain flex-1 bg-surface">
+        <div className={`min-h-0 overflow-y-auto overscroll-contain scroll-py-3 flex-1 bg-surface ${!footer && !isModalOnly ? "pb-[env(safe-area-inset-bottom)]" : ""}`}>
           {children}
         </div>
 

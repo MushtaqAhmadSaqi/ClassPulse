@@ -3,6 +3,24 @@ import type { AssessmentCategory, Deadline, UrgencyBand } from "@/types";
 export const PKT_TIMEZONE = "Asia/Karachi";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+const dueDayFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: PKT_TIMEZONE,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: PKT_TIMEZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: PKT_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 export const REMINDER_TIERS_HOURS = [48, 24, 2] as const;
 export type ReminderTierHours = (typeof REMINDER_TIERS_HOURS)[number];
@@ -73,21 +91,7 @@ export function formatDueDatePKT(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "Invalid date";
 
-  const datePart = new Intl.DateTimeFormat("en-GB", {
-    timeZone: PKT_TIMEZONE,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(date);
-
-  const timePart = new Intl.DateTimeFormat("en-US", {
-    timeZone: PKT_TIMEZONE,
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
-
-  return `${datePart} at ${timePart} PKT`;
+  return `${dueDayFormatter.format(date)} at ${timeFormatter.format(date)} PKT`;
 }
 
 export function formatShortDateTimePKT(iso: string): string {
@@ -100,12 +104,7 @@ export function formatShortDateTimePKT(iso: string): string {
     month: "short",
   }).format(date);
 
-  const timePart = new Intl.DateTimeFormat("en-US", {
-    timeZone: PKT_TIMEZONE,
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
+  const timePart = timeFormatter.format(date);
 
   return `${dayPart} · ${timePart} PKT`;
 }
@@ -118,18 +117,10 @@ export function getRelativeGroup(
   dueAtIso: string,
   nowMs: number = Date.now()
 ): "Today" | "Tomorrow" | "This week" | "Later" {
-  const pktDateKey = (ms: number) =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: PKT_TIMEZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(ms));
-
   const dueMs = new Date(dueAtIso).getTime();
-  const dueKey = pktDateKey(dueMs);
-  const todayKey = pktDateKey(nowMs);
-  const tomorrowKey = pktDateKey(nowMs + DAY_MS);
+  const dueKey = dateKeyFormatter.format(dueMs);
+  const todayKey = dateKeyFormatter.format(nowMs);
+  const tomorrowKey = dateKeyFormatter.format(nowMs + DAY_MS);
 
   if (dueKey <= todayKey) return "Today";
   if (dueKey === tomorrowKey) return "Tomorrow";
@@ -146,12 +137,7 @@ export function formatRelativeGroupHeader(
 ): string {
   if (group !== "Today" && group !== "Tomorrow") return group;
   const targetMs = group === "Today" ? nowMs : nowMs + DAY_MS;
-  const datePart = new Intl.DateTimeFormat("en-GB", {
-    timeZone: PKT_TIMEZONE,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(targetMs));
+  const datePart = dueDayFormatter.format(targetMs);
   return `${group} · ${datePart}`;
 }
 

@@ -23,7 +23,7 @@ export function StatusMessage({
   return (
     <div className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-3">
       <div
-        className={`w-12 h-12 rounded-full border flex items-center justify-center ${iconTone}`}
+        className={`cp-status-icon w-12 h-12 rounded-lg border flex items-center justify-center ${iconTone}`}
       >
         {icon}
       </div>

@@ -34,16 +34,12 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
 
   return (
     <div className="w-full max-w-[390px] mx-auto px-4 py-10">
-      <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 mb-1">
-            <span
-              className="w-2 h-2 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-            <span className="text-label-md text-primary">ClassPulse</span>
+      <div className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <div className="cp-status-icon mb-1 grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
+            <Link2 className="size-6" aria-hidden="true" />
           </div>
-          <h1 className="text-headline-md text-on-surface">Join your class</h1>
+          <h1 className="cp-page-title">Join your class</h1>
           <p className="text-body-sm text-on-surface-muted">
             Enter the invite code shared by your class representative.
           </p>

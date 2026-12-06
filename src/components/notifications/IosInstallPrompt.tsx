@@ -38,8 +38,7 @@ export function IosInstallPrompt({
       onClose={handleClose}
       variant="sheet"
       hideHeader={step === "installed"}
-      headerClassName="cp-acrylic"
-      title={step === "guide" ? "Add ClassPulse to Home Screen" : undefined}
+      title={step === "guide" ? "Add ClassPulse to Home Screen" : "ClassPulse installed"}
       subtitle={
         step === "guide"
           ? "Required by iOS Safari to receive deadline push reminders."

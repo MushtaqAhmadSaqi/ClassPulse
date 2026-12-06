@@ -9,287 +9,223 @@ import { formatCategoryLabel } from "@/lib/dates";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 
-export function FilterTabs({
-  activeTab,
-  onTabChange,
-  counts,
+const tabs = [
+  { id: "upcoming", label: "Upcoming" },
+  { id: "past", label: "Past" },
+  { id: "completed", label: "Completed" },
+] as const;
+
+const selectClass = "min-w-0 w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface border border-outline-control text-body-md focus:border-primary";
+
+function FilterFields({
   courses,
   selectedCourse,
   onCourseChange,
   selectedCategory,
   onCategoryChange,
-  query,
-  onQueryChange,
   sort,
   onSortChange,
-  onClearFilters,
+  showLabels = false,
 }: {
-  activeTab: DashboardTab;
-  onTabChange: (tab: DashboardTab) => void;
-  counts: { upcoming: number; past: number; completed: number };
   courses: string[];
   selectedCourse: string;
   onCourseChange: (course: string) => void;
   selectedCategory: "ALL" | AssessmentCategory;
-  onCategoryChange: (cat: "ALL" | AssessmentCategory) => void;
-  query: string;
-  onQueryChange: (val: string) => void;
+  onCategoryChange: (category: "ALL" | AssessmentCategory) => void;
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;
-  onClearFilters: () => void;
+  showLabels?: boolean;
 }) {
+  const labelClass = showLabels ? "text-label-md" : "sr-only";
+
+  return (
+    <>
+      <label className="grid min-w-0 gap-1.5">
+        <span className={labelClass}>Course</span>
+        <select
+          value={selectedCourse}
+          onChange={(event) => onCourseChange(event.target.value)}
+          className={selectClass}
+        >
+          <option value="ALL">All courses</option>
+          {courses.map((course) => (
+            <option key={course} value={course}>{course}</option>
+          ))}
+        </select>
+      </label>
+      <label className="grid min-w-0 gap-1.5">
+        <span className={labelClass}>Assessment type</span>
+        <select
+          value={selectedCategory}
+          onChange={(event) => onCategoryChange(event.target.value as "ALL" | AssessmentCategory)}
+          className={selectClass}
+        >
+          <option value="ALL">All assessment types</option>
+          {ASSESSMENT_CATEGORIES.map((category) => (
+            <option key={category} value={category}>{formatCategoryLabel(category)}</option>
+          ))}
+        </select>
+      </label>
+      <label className="grid min-w-0 gap-1.5">
+        <span className={labelClass}>Sort deadlines</span>
+        <select
+          value={sort}
+          onChange={(event) => onSortChange(event.target.value as SortMode)}
+          className={selectClass}
+        >
+          <option value="due-asc">By due date</option>
+          <option value="course-asc">By course</option>
+          <option value="newest">Recently posted</option>
+        </select>
+      </label>
+    </>
+  );
+}
+
+export function FilterTabs({
+  activeTab,
+  onTabChange,
+  counts,
+  query,
+  onQueryChange,
+  onClearFilters,
+  ...fields
+}: {
+  activeTab: DashboardTab;
+  onTabChange: (tab: DashboardTab) => void;
+  counts: Record<DashboardTab, number>;
+  query: string;
+  onQueryChange: (value: string) => void;
+  onClearFilters: () => void;
+} & Omit<React.ComponentProps<typeof FilterFields>, "showLabels">) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount = Number(fields.selectedCourse !== "ALL") +
+    Number(fields.selectedCategory !== "ALL") + Number(fields.sort !== "due-asc");
 
-  // Press "/" to quickly focus search
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
+    const handleShortcut = (event: KeyboardEvent) => {
       if (
-        e.key === "/" &&
-        document.activeElement?.tagName !== "INPUT" &&
-        document.activeElement?.tagName !== "TEXTAREA" &&
-        document.activeElement?.tagName !== "SELECT"
+        event.key === "/" && !event.defaultPrevented &&
+        !event.ctrlKey && !event.altKey && !event.metaKey &&
+        event.target instanceof HTMLElement &&
+        !event.target.closest("input, textarea, select, [contenteditable], [role='dialog']") &&
+        !document.querySelector("[aria-modal='true']")
       ) {
-        e.preventDefault();
+        event.preventDefault();
         searchRef.current?.focus();
       }
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
-  const hasActiveFilter =
-    selectedCourse !== "ALL" || selectedCategory !== "ALL" || query.trim() !== "";
-  const activeSheetFilterCount =
-    (selectedCourse !== "ALL" ? 1 : 0) + (sort !== "due-asc" ? 1 : 0);
-
-  const tabs: { id: DashboardTab; label: string; count: number }[] = [
-    { id: "upcoming", label: "Upcoming", count: counts.upcoming },
-    { id: "past", label: "Past", count: counts.past },
-    { id: "completed", label: "Completed", count: counts.completed },
-  ];
-
   return (
-    <div className="flex flex-col gap-2.5">
-      {/* Segmented Status Tabs + Desktop Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="rounded-lg border border-outline bg-surface p-2.5 sm:p-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-between">
         <div
           role="tablist"
           aria-label="Deadline status"
-          className="grid grid-cols-3 gap-1 p-1 rounded-md bg-surface-container border border-outline w-full sm:w-auto"
+          className="grid grid-cols-3 gap-1 rounded-md bg-surface-container p-1 sm:min-w-[340px]"
         >
-          {tabs.map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={selected}
-                onClick={() => onTabChange(tab.id)}
-                className={`min-h-[44px] px-2.5 sm:px-3.5 py-1.5 rounded-sm text-label-lg inline-flex items-center justify-center gap-1.5 transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  selected
-                    ? "bg-surface text-primary border border-outline font-semibold"
-                    : "text-on-surface-muted hover:text-on-surface border border-transparent"
-                }`}
-              >
-                <span className="truncate">{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-label-sm tabular-nums ${
-                    selected
-                      ? "bg-primary-container text-primary"
-                      : "bg-surface text-on-surface-muted"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+          {tabs.map((tab, index) => (
+            <button
+              key={tab.id}
+              id={`deadlines-tab-${tab.id}`}
+              role="tab"
+              type="button"
+              aria-controls="deadline-results"
+              aria-selected={activeTab === tab.id}
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              onClick={() => onTabChange(tab.id)}
+              onKeyDown={(event) => {
+                const target = ({
+                  ArrowRight: (index + 1) % tabs.length,
+                  ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                  Home: 0,
+                  End: tabs.length - 1,
+                } as Record<string, number>)[event.key];
+                if (target === undefined) return;
+                event.preventDefault();
+                onTabChange(tabs[target].id);
+                document.getElementById(`deadlines-tab-${tabs[target].id}`)?.focus();
+              }}
+              className={`min-h-[44px] rounded-sm border px-0.5 py-1.5 inline-flex flex-wrap items-center justify-center gap-x-1 text-label-md transition-colors ${
+                activeTab === tab.id ? "cp-selected" : "border-transparent text-on-surface-muted hover:text-on-surface"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className="tabular-nums rounded-full bg-surface px-1.5 text-label-sm">{counts[tab.id]}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Search input + Mobile Filters Sheet Trigger */}
-        <div className="flex items-center gap-2 sm:flex-1 sm:max-w-[260px]">
-          <div className="relative flex-1">
-            <Search
-              aria-hidden="true"
-              className="w-4 h-4 text-on-surface-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-            />
+        <div className="flex min-w-0 items-center gap-2 sm:max-w-[290px] sm:flex-1">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-on-surface-muted" />
             <input
               ref={searchRef}
               type="search"
               value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Search deadlines..."
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="Search deadlines"
               aria-label="Search deadlines"
-              className="w-full min-h-[44px] pl-9 pr-11 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              className="cp-search w-full min-h-[44px] rounded-sm border border-outline-control bg-surface py-2 pl-9 pr-11 text-body-md focus:border-primary"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => onQueryChange("")}
+                onClick={() => {
+                  onQueryChange("");
+                  searchRef.current?.focus();
+                }}
                 aria-label="Clear search"
-                className="absolute right-0 top-1/2 -translate-y-1/2 w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-sm text-on-surface-muted hover:text-on-surface"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            className={`shrink-0 sm:hidden ${activeFilterCount ? "cp-selected" : ""}`}
             onClick={() => setFiltersOpen(true)}
-            aria-label={
-              activeSheetFilterCount > 0
-                ? `Filters (${activeSheetFilterCount} active)`
-                : "Filters and sort"
-            }
-            className={`sm:hidden shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-sm border text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              activeSheetFilterCount > 0
-                ? "bg-primary-container text-primary border-primary/35 font-semibold"
-                : "bg-surface text-on-surface border-outline-control hover:bg-surface-container"
-            }`}
+            aria-haspopup="dialog"
           >
-            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            <span>Filters</span>
-            {activeSheetFilterCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-label-sm tabular-nums">
-                {activeSheetFilterCount}
-              </span>
-            )}
-          </button>
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
+          </Button>
         </div>
       </div>
 
-      {/* Desktop / Tablet Course & Sort Selects (no duplicate type select) */}
-      <div className="hidden sm:grid sm:grid-cols-2 gap-2">
-        <select
-          aria-label="Course filter"
-          value={selectedCourse}
-          onChange={(e) => onCourseChange(e.target.value)}
-          className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-        >
-          <option value="ALL">All courses</option>
-          {courses.map((course) => (
-            <option key={course} value={course}>
-              {course}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Sort deadlines"
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value as SortMode)}
-          className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-        >
-          <option value="due-asc">Sort: Due soonest</option>
-          <option value="course-asc">Sort: By course</option>
-          <option value="newest">Sort: Recently posted</option>
-        </select>
-      </div>
-
-      {/* Scrollable Category Pills + Clear Filters */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => onCategoryChange("ALL")}
-          aria-pressed={selectedCategory === "ALL"}
-          className={`shrink-0 inline-flex items-center min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            selectedCategory === "ALL"
-              ? "bg-primary text-on-primary border-primary"
-              : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
-          }`}
-        >
-          All
-        </button>
-        {ASSESSMENT_CATEGORIES.map((cat) => {
-          const active = selectedCategory === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onCategoryChange(active ? "ALL" : cat)}
-              className={`shrink-0 inline-flex items-center min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                active
-                  ? "bg-primary text-on-primary border-primary"
-                  : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
-              }`}
-            >
-              {formatCategoryLabel(cat)}
-            </button>
-          );
-        })}
-        {hasActiveFilter && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="shrink-0 ml-auto inline-flex items-center min-h-[44px] px-3.5 rounded-full text-label-md text-primary hover:bg-primary-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            Clear filters
-          </button>
+      <div className="mt-2.5 hidden grid-cols-[1.25fr_1fr_1fr_auto] items-center gap-2 sm:grid">
+        <FilterFields {...fields} />
+        {(activeFilterCount > 0 || query.trim()) && (
+          <Button variant="ghost" onClick={() => {
+            onClearFilters();
+            searchRef.current?.focus();
+          }}>
+            Reset
+          </Button>
         )}
       </div>
 
-      {/* Mobile Acrylic Filter & Sort Sheet */}
       <Modal
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         variant="sheet"
-        title="Filter & sort"
-        subtitle="Refine by course or feed order"
+        title="Filters and sort"
         headerClassName="cp-acrylic"
         footer={
           <div className="grid grid-cols-2 gap-2.5">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                onClearFilters();
-                onSortChange("due-asc");
-              }}
-            >
-              Reset
-            </Button>
-            <Button onClick={() => setFiltersOpen(false)}>Apply</Button>
+            <Button variant="secondary" onClick={onClearFilters}>Reset</Button>
+            <Button onClick={() => setFiltersOpen(false)}>Done</Button>
           </div>
         }
       >
-        <div className="p-5 flex flex-col gap-4 bg-surface">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="mobile-course-filter" className="text-label-md text-on-surface">
-              Course
-            </label>
-            <select
-              id="mobile-course-filter"
-              value={selectedCourse}
-              onChange={(e) => onCourseChange(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              <option value="ALL">All courses</option>
-              {courses.map((course) => (
-                <option key={course} value={course}>
-                  {course}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="mobile-sort-filter" className="text-label-md text-on-surface">
-              Sort order
-            </label>
-            <select
-              id="mobile-sort-filter"
-              value={sort}
-              onChange={(e) => onSortChange(e.target.value as SortMode)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              <option value="due-asc">Due soonest</option>
-              <option value="course-asc">By course</option>
-              <option value="newest">Recently posted</option>
-            </select>
-          </div>
+        <div className="grid gap-4 p-5">
+          <FilterFields {...fields} showLabels />
         </div>
       </Modal>
     </div>

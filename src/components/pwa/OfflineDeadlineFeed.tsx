@@ -12,7 +12,7 @@ import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
 import { Button } from "@/components/ui/Button";
 
 export function OfflineDeadlineFeed() {
-  const { currentUser, activeClass } = useClassPulse();
+  const { hydrated, currentUser, activeClass } = useClassPulse();
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
   const [previewMode, setPreviewMode] = useState<"auto" | "cached" | "first-use">(
     "auto"
@@ -23,6 +23,7 @@ export function OfflineDeadlineFeed() {
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   useEffect(() => {
+    if (!hydrated) return;
     let mounted = true;
     readOfflineSnapshot(currentUser.id, activeClass.id)
       .then((snap) => {
@@ -34,7 +35,7 @@ export function OfflineDeadlineFeed() {
     return () => {
       mounted = false;
     };
-  }, [currentUser.id, activeClass.id]);
+  }, [hydrated, currentUser.id, activeClass.id]);
 
   const showCached =
     previewMode === "cached" ||
@@ -45,7 +46,7 @@ export function OfflineDeadlineFeed() {
       {/* Top Bar (demo preview toggles gated behind NEXT_PUBLIC_DEMO_MODE) */}
       <div className="bg-surface border-b border-outline px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
         {showDemoControls ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-label-sm uppercase tracking-wider text-on-surface-muted mr-1">
               Preview:
             </span>
@@ -62,6 +63,7 @@ export function OfflineDeadlineFeed() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setPreviewMode(item.id)}
                   className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
@@ -90,11 +92,11 @@ export function OfflineDeadlineFeed() {
       {/* Amber Offline Banner */}
       <div
         role="status"
-        className="bg-warning-banner-bg text-warning-banner-text border-b border-urgency-soon-border px-4 py-2.5 flex items-center gap-2"
+        className="bg-warning-banner-bg text-warning-banner-text border-b-2 border-warning-border px-4 py-3 flex items-center gap-2"
       >
         <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="text-label-md">
-          {showCached && snapshot
+          {loading ? "Offline · Checking this device" : showCached && snapshot
             ? `Offline · Last synced ${formatShortDateTimePKT(snapshot.syncedAt)}`
             : "Offline · No cached data yet"}
         </span>
@@ -106,9 +108,9 @@ export function OfflineDeadlineFeed() {
         </div>
       ) : showCached && snapshot ? (
         <main className="flex-1 px-4 pt-5 flex flex-col gap-4">
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="text-headline-md text-on-surface">
+              <h1 className="cp-page-title [overflow-wrap:anywhere]">
                 {snapshot.className} · {snapshot.semester}
               </h1>
               <p className="text-body-sm text-on-surface-muted">
@@ -153,9 +155,9 @@ export function OfflineDeadlineFeed() {
                   >
                     {d.title}
                   </h2>
-                  <p className="text-label-lg text-on-surface tabular-nums">
+                  <time dateTime={d.dueAt} className="text-label-lg text-on-surface tabular-nums">
                     {formatDueDatePKT(d.dueAt)}
-                  </p>
+                  </time>
                 </article>
               );
             })}
@@ -163,11 +165,11 @@ export function OfflineDeadlineFeed() {
         </main>
       ) : (
         <main className="flex-1 px-4 py-16 flex flex-col items-center justify-center text-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-surface border border-outline flex items-center justify-center text-on-surface-muted">
+          <div className="cp-status-icon grid size-14 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
             <WifiOff className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1 max-w-xs">
-            <h1 className="text-headline-md text-on-surface">You are offline</h1>
+            <h1 className="cp-page-title">You are offline</h1>
             <p className="text-body-sm text-on-surface-muted">
               Connect to the internet once to load your {activeClass.name}{" "}
               deadlines for offline viewing.
