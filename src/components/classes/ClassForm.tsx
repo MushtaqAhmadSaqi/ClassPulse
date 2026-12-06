@@ -19,9 +19,12 @@ export function ClassForm({
   const [department, setDepartment] = useState("");
   const [semester, setSemester] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const parsed = createClassSchema.safeParse({ name, department, semester });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -33,12 +36,17 @@ export function ClassForm({
       return;
     }
 
-    createClass(parsed.data);
-    setName("");
-    setDepartment("");
-    setSemester("");
-    setErrors({});
-    onClose();
+    setIsSubmitting(true);
+    try {
+      createClass(parsed.data);
+      setName("");
+      setDepartment("");
+      setSemester("");
+      setErrors({});
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -48,8 +56,26 @@ export function ClassForm({
       title="Create new class"
       subtitle="Set up a cohort and generate a shareable invite code."
       maxWidthClass="max-w-md"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="create-class-form"
+            loading={isSubmitting}
+          >
+            Create class
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+      <form
+        id="create-class-form"
+        onSubmit={handleSubmit}
+        className="p-5 flex flex-col gap-4"
+      >
         <Input
           label="Class name"
           placeholder="e.g., BSCS-6A"
@@ -83,13 +109,6 @@ export function ClassForm({
           error={errors.semester}
           required
         />
-
-        <div className="pt-1 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Create class</Button>
-        </div>
       </form>
     </Modal>
   );

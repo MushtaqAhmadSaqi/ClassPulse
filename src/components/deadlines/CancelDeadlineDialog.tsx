@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { Deadline } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
@@ -19,6 +19,7 @@ export function CancelDeadlineDialog({
   onCancelled?: () => void;
 }) {
   const { activeClass, cancelDeadline } = useClassPulse();
+  const keepButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleConfirm = () => {
     cancelDeadline(deadline.id);
@@ -33,6 +34,7 @@ export function CancelDeadlineDialog({
       variant="modal"
       maxWidthClass="max-w-sm"
       hideHeader
+      initialFocusRef={keepButtonRef}
     >
       <div className="p-5 flex flex-col gap-4">
         <div className="flex items-start gap-3">
@@ -54,7 +56,12 @@ export function CancelDeadlineDialog({
           <Button variant="danger" onClick={handleConfirm} className="w-full">
             Yes, cancel deadline
           </Button>
-          <Button variant="secondary" onClick={onClose} className="w-full">
+          <Button
+            ref={keepButtonRef}
+            variant="secondary"
+            onClick={onClose}
+            className="w-full"
+          >
             Keep deadline
           </Button>
         </div>

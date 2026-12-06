@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
+import type { Deadline } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { useAssignments } from "@/hooks/useAssignments";
 import { formatDueDatePKT } from "@/lib/dates";
@@ -12,13 +13,16 @@ export function ClassActions() {
   const { activeClass, toggleArchiveClass, purgeDeadline } = useClassPulse();
   const { cancelledOnly } = useAssignments();
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+  const [deadlineToPurge, setDeadlineToPurge] = useState<Deadline | null>(null);
+  const cancelArchiveRef = useRef<HTMLButtonElement>(null);
+  const cancelPurgeRef = useRef<HTMLButtonElement>(null);
 
   const isArchived = activeClass.status === "archived";
 
   return (
     <div className="flex flex-col gap-4">
       {/* Cancelled Deadlines Purge Queue (Admin-only) */}
-      <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-3">
+      <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-3">
         <div>
           <h2 className="text-title-md text-on-surface">
             Cancelled deadlines ({cancelledOnly.length})
@@ -34,7 +38,7 @@ export function ClassActions() {
             No cancelled deadlines in {activeClass.name}.
           </p>
         ) : (
-          <div className="divide-y divide-outline border border-outline rounded-md">
+          <div className="divide-y divide-outline border border-outline rounded-sm">
             {cancelledOnly.map((dl) => (
               <div
                 key={dl.id}
@@ -50,8 +54,7 @@ export function ClassActions() {
                 </div>
                 <Button
                   variant="danger"
-                  size="sm"
-                  onClick={() => purgeDeadline(dl.id)}
+                  onClick={() => setDeadlineToPurge(dl)}
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                   <span>Purge</span>
@@ -63,7 +66,7 @@ export function ClassActions() {
       </section>
 
       {/* Archive / Restore Cohort Card */}
-      <section className="bg-surface border border-outline rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-title-md text-on-surface">
             {isArchived ? "Restore class" : "Archive class"}
@@ -94,11 +97,46 @@ export function ClassActions() {
       </section>
 
       <Modal
+        open={Boolean(deadlineToPurge)}
+        onClose={() => setDeadlineToPurge(null)}
+        variant="modal"
+        maxWidthClass="max-w-sm"
+        title="Permanently purge deadline?"
+        initialFocusRef={cancelPurgeRef}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <p className="text-body-sm text-on-surface-muted">
+            Permanently remove <strong>{deadlineToPurge?.title}</strong>? Old
+            notification links pointing to this record will become unavailable.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deadlineToPurge) purgeDeadline(deadlineToPurge.id);
+                setDeadlineToPurge(null);
+              }}
+            >
+              Yes, purge permanently
+            </Button>
+            <Button
+              ref={cancelPurgeRef}
+              variant="secondary"
+              onClick={() => setDeadlineToPurge(null)}
+            >
+              Keep record
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
         open={confirmArchiveOpen}
         onClose={() => setConfirmArchiveOpen(false)}
         variant="modal"
         maxWidthClass="max-w-sm"
         title={isArchived ? `Restore ${activeClass.name}?` : `Archive ${activeClass.name}?`}
+        initialFocusRef={cancelArchiveRef}
       >
         <div className="p-5 flex flex-col gap-4">
           <p className="text-body-sm text-on-surface-muted">
@@ -117,6 +155,7 @@ export function ClassActions() {
               {isArchived ? "Confirm restore" : "Archive class"}
             </Button>
             <Button
+              ref={cancelArchiveRef}
               variant="secondary"
               onClick={() => setConfirmArchiveOpen(false)}
             >

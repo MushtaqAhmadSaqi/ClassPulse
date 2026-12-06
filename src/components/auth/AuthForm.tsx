@@ -32,10 +32,16 @@ export function AuthForm({
   const { signInWithEmail, signUpAccount, switchPersona, pushToast } =
     useClassPulse();
 
+  const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("zainab.tariq@nu.edu.pk");
-  const [password, setPassword] = useState("••••••••••");
+  const [email, setEmail] = useState(() =>
+    showDemoControls ? "zainab.tariq@nu.edu.pk" : ""
+  );
+  const [password, setPassword] = useState(() =>
+    showDemoControls ? "••••••••••" : ""
+  );
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -117,41 +123,43 @@ export function AuthForm({
         <span className="text-headline-md text-on-surface">ClassPulse</span>
       </Link>
 
-      {/* Mode Switcher Pills matching Stitch Sign-In prototype */}
-      <div
-        role="group"
-        aria-label="Auth screen state"
-        className="flex flex-wrap items-center justify-center gap-1.5"
-      >
-        {(
-          [
-            { id: "login", label: "Sign in" },
-            { id: "signup", label: "Create account" },
-            { id: "forgot", label: "Reset password" },
-            { id: "verify", label: "Check email" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setMode(tab.id);
-              setErrors({});
-              setInfoMessage(null);
-            }}
-            className={`px-2.5 py-1 rounded-full text-label-md border transition-colors ${
-              mode === tab.id
-                ? "bg-primary text-on-primary border-primary"
-                : "bg-surface text-on-surface-muted border-outline hover:text-on-surface"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Mode Switcher Pills (demo mode only) */}
+      {showDemoControls && (
+        <div
+          role="group"
+          aria-label="Auth screen state"
+          className="flex flex-wrap items-center justify-center gap-1.5"
+        >
+          {(
+            [
+              { id: "login", label: "Sign in" },
+              { id: "signup", label: "Create account" },
+              { id: "forgot", label: "Reset password" },
+              { id: "verify", label: "Check email" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setMode(tab.id);
+                setErrors({});
+                setInfoMessage(null);
+              }}
+              className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                mode === tab.id
+                  ? "bg-primary text-on-primary border-primary"
+                  : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === "login" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-headline-md text-on-surface">
               Sign in to ClassPulse
@@ -200,6 +208,7 @@ export function AuthForm({
             <Input
               label="Email"
               type="email"
+              placeholder="you@university.edu.pk"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -209,30 +218,27 @@ export function AuthForm({
               required
             />
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-label-md text-on-surface">Password</span>
+            <Input
+              label="Password"
+              type="password"
+              placeholder="Enter your password"
+              labelAction={
                 <button
                   type="button"
                   onClick={() => setMode("forgot")}
-                  className="text-label-md text-primary hover:underline"
+                  className="min-h-[44px] px-1.5 -my-2 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Forgot password?
                 </button>
-              </div>
-              <Input
-                label=""
-                type="password"
-                aria-label="Password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setErrors((p) => ({ ...p, password: "" }));
-                }}
-                error={errors.password}
-                required
-              />
-            </div>
+              }
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors((p) => ({ ...p, password: "" }));
+              }}
+              error={errors.password}
+              required
+            />
 
             <Button type="submit" className="w-full mt-1">
               Sign in
@@ -244,7 +250,7 @@ export function AuthForm({
             <button
               type="button"
               onClick={() => setMode("signup")}
-              className="text-label-md text-primary hover:underline"
+              className="min-h-[44px] px-1.5 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Create account
             </button>
@@ -253,7 +259,7 @@ export function AuthForm({
       )}
 
       {mode === "signup" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-headline-md text-on-surface">
               Create your account
@@ -309,7 +315,7 @@ export function AuthForm({
             <button
               type="button"
               onClick={() => setMode("login")}
-              className="text-label-md text-primary hover:underline"
+              className="min-h-[44px] px-1.5 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Sign in
             </button>
@@ -318,7 +324,7 @@ export function AuthForm({
       )}
 
       {mode === "forgot" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-headline-md text-on-surface">Reset password</h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -357,14 +363,14 @@ export function AuthForm({
             <button
               type="button"
               onClick={() => setMode("login")}
-              className="text-primary hover:underline"
+              className="min-h-[44px] px-1.5 -ml-1.5 inline-flex items-center rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Back to sign in
             </button>
             <button
               type="button"
               onClick={() => setMode("reset")}
-              className="text-on-surface-muted hover:text-on-surface"
+              className="min-h-[44px] px-1.5 -mr-1.5 inline-flex items-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Enter new password →
             </button>
@@ -373,7 +379,7 @@ export function AuthForm({
       )}
 
       {mode === "verify" && (
-        <section className="bg-surface border border-outline rounded-lg p-6 text-center flex flex-col items-center gap-4">
+        <section className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-primary-container text-primary flex items-center justify-center">
             <MailCheck className="w-6 h-6" aria-hidden="true" />
           </div>
@@ -404,7 +410,7 @@ export function AuthForm({
       )}
 
       {mode === "reset" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-4">
+        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-headline-md text-on-surface">
               Set new password

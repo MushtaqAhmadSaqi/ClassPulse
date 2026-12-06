@@ -9,6 +9,15 @@
   --cp-on-surface-muted: #526078;
   --cp-outline: #DCE2EC;
   --cp-outline-strong: #CBD5E1;
+  --cp-outline-control: #7C889E;
+
+  /* Selective Liquid Glass & Acrylic Materials */
+  --cp-glass-bg: rgba(255, 255, 255, 0.88);
+  --cp-glass-border: #DCE2EC;
+  --cp-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --cp-glass-shadow-top: 0 1px 0 rgba(23, 32, 51, 0.06), 0 6px 20px rgba(23, 32, 51, 0.05);
+  --cp-glass-shadow-bottom: 0 -1px 0 rgba(23, 32, 51, 0.06), 0 -8px 24px rgba(23, 32, 51, 0.06);
+  --cp-acrylic-bg: rgba(247, 248, 252, 0.94);
 
   /* Brand Indigo */
   --cp-primary: #4338CA;
@@ -54,8 +63,8 @@
   --cp-radius-full: 9999px;
 
   /* Motion */
-  --cp-duration-state: 100ms;
-  --cp-duration-enter: 220ms;
+  --cp-duration-state: 120ms;
+  --cp-duration-enter: 200ms;
   --cp-duration-exit: 150ms;
   --cp-ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --cp-ease-exit: cubic-bezier(0.3, 0, 1, 1);

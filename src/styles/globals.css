@@ -10,6 +10,7 @@
   --color-on-surface-muted: var(--cp-on-surface-muted);
   --color-outline: var(--cp-outline);
   --color-outline-strong: var(--cp-outline-strong);
+  --color-outline-control: var(--cp-outline-control);
 
   --color-primary: var(--cp-primary);
   --color-on-primary: var(--cp-on-primary);
@@ -57,6 +58,11 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 72px;
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
   html,
   body {
     background-color: var(--cp-surface-canvas);
@@ -74,12 +80,20 @@
   }
 }
 
-/* Typography helper classes matching Stitch design tokens */
+/* Typography helper classes */
 .text-headline-lg {
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: -0.4px;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.35px;
   font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .text-headline-lg {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: -0.4px;
+  }
 }
 
 .text-headline-md {
@@ -89,9 +103,16 @@
   font-weight: 600;
 }
 
+.text-spotlight-title {
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.25px;
+  font-weight: 600;
+}
+
 .text-title-lg {
   font-size: 16px;
-  line-height: 24px;
+  line-height: 22px;
   letter-spacing: -0.2px;
   font-weight: 600;
 }
@@ -190,11 +211,67 @@
   animation: cp-modal-pop var(--cp-duration-enter) var(--cp-ease-enter) both;
 }
 
+/* Sticky mobile header relaxes in landscape / 200% zoom short viewports */
+.cp-mobile-header-sticky {
+  position: sticky;
+  top: 0;
+}
+
+@media (max-height: 480px) {
+  .cp-mobile-header-sticky {
+    position: static;
+  }
+}
+
+/* Solid-first materials with @supports enhancement and reduced-transparency fallback */
+.cp-glass-header,
+.cp-glass-nav {
+  background-color: var(--cp-surface);
+  border-color: var(--cp-glass-border);
+}
+
+.cp-acrylic {
+  background-color: var(--cp-surface-canvas);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .cp-glass-header {
+    background-color: var(--cp-glass-bg);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    box-shadow: var(--cp-glass-highlight), var(--cp-glass-shadow-top);
+  }
+
+  .cp-glass-nav {
+    background-color: var(--cp-glass-bg);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    box-shadow: var(--cp-glass-highlight), var(--cp-glass-shadow-bottom);
+  }
+
+  .cp-acrylic {
+    background-color: var(--cp-acrylic-bg);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cp-glass-header,
+  .cp-glass-nav,
+  .cp-acrylic {
+    background-color: var(--cp-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cp-animate-fade,
   .cp-animate-sheet,
   .cp-animate-modal {
-    animation: none !important;
+    animation: cp-fade-in 100ms linear both !important;
   }
 
   * {

@@ -12,7 +12,7 @@ import {
 import type { AssessmentCategory, DashboardTab, Deadline } from "@/types";
 import { useAssignments, type SortMode } from "@/hooks/useAssignments";
 import { useUserRole } from "@/hooks/useUserRole";
-import { getRelativeGroup } from "@/lib/dates";
+import { formatRelativeGroupHeader, getRelativeGroup } from "@/lib/dates";
 import { FilterTabs } from "@/components/deadlines/FilterTabs";
 import { DeadlineCard } from "@/components/deadlines/DeadlineCard";
 import { AddDeadlineModal } from "@/components/deadlines/AddDeadlineModal";
@@ -64,6 +64,18 @@ export function DeadlineFeed() {
     setFormOpen(true);
   };
 
+  const nextDeadline = useMemo(() => {
+    if (tab !== "upcoming" || sort !== "due-asc" || isArchived || filtered.length === 0) {
+      return null;
+    }
+    return filtered[0];
+  }, [tab, sort, isArchived, filtered]);
+
+  const remainingFiltered = useMemo(
+    () => (nextDeadline ? filtered.slice(1) : filtered),
+    [nextDeadline, filtered]
+  );
+
   const groupedUpcoming = useMemo(() => {
     if (tab !== "upcoming" || sort !== "due-asc") return null;
     const order: Array<"Today" | "Tomorrow" | "This week" | "Later"> = [
@@ -75,10 +87,10 @@ export function DeadlineFeed() {
     return order
       .map((label) => ({
         label,
-        items: filtered.filter((d) => getRelativeGroup(d.dueAt, nowMs) === label),
+        items: remainingFiltered.filter((d) => getRelativeGroup(d.dueAt, nowMs) === label),
       }))
       .filter((group) => group.items.length > 0);
-  }, [tab, sort, filtered, nowMs]);
+  }, [tab, sort, remainingFiltered, nowMs]);
 
   const completionPercent =
     counts.totalActive > 0
@@ -86,7 +98,7 @@ export function DeadlineFeed() {
       : 0;
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-8 flex flex-col gap-4">
+    <div className="w-full max-w-3xl mx-auto px-4 md:px-6 lg:px-8 pt-3 lg:pt-2 pb-8 flex flex-col gap-3.5">
       {/* Desktop & Mobile Summary Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -107,7 +119,7 @@ export function DeadlineFeed() {
           {isArchived && (
             <Link
               href="/join"
-              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Join a class
             </Link>
@@ -125,7 +137,7 @@ export function DeadlineFeed() {
       {isArchived && (
         <div
           role="status"
-          className="bg-surface border border-outline rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2"
+          className="bg-surface border border-outline rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2.5 text-on-surface-muted">
             <Archive className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -133,17 +145,103 @@ export function DeadlineFeed() {
               This class is archived and read-only. Historical deadlines stay accessible.
             </p>
           </div>
-          <Link href="/join" className="text-label-md text-primary hover:underline">
+          <Link
+            href="/join"
+            className="inline-flex items-center min-h-[44px] text-label-md text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             Join active class
           </Link>
         </div>
       )}
 
-      {/* Compact Student Progress & Urgency Strip */}
-      {!isArchived && (
+      {/* Tabs & Filters */}
+      <FilterTabs
+        activeTab={tab}
+        onTabChange={setTab}
+        counts={counts}
+        courses={courses}
+        selectedCourse={course}
+        onCourseChange={setCourse}
+        selectedCategory={category}
+        onCategoryChange={setCategory}
+        query={query}
+        onQueryChange={setQuery}
+        sort={sort}
+        onSortChange={setSort}
+        onClearFilters={clearFilters}
+      />
+
+      {/* Next Deadline Spotlight + Desktop >=1280px 2-Tile Bento Summary */}
+      {nextDeadline && (
+        <section
+          aria-label="Next deadline"
+          className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch"
+        >
+          <div className="xl:col-span-8 flex flex-col [&>article]:flex-1">
+            <DeadlineCard
+              deadline={nextDeadline}
+              nowMs={nowMs}
+              isDone={completedIds.includes(nextDeadline.id)}
+              readOnly={isArchived}
+              canEdit={canPublish}
+              featured
+              onToggleDone={(id) => toggleDeadlineDone(id)}
+              onEdit={openEdit}
+            />
+          </div>
+
+          <aside
+            aria-label="Urgency summary"
+            className="hidden xl:flex xl:col-span-4 bg-surface border border-outline rounded-md p-4 flex-col justify-between gap-2.5"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-col">
+                <span className="text-label-sm uppercase tracking-wider text-on-surface-muted">
+                  Due ≤ 24h
+                </span>
+                <span
+                  className={`text-headline-md tabular-nums ${
+                    counts.dueWithin24h > 0
+                      ? "text-urgency-critical-text"
+                      : "text-on-surface"
+                  }`}
+                >
+                  {counts.dueWithin24h}
+                </span>
+              </div>
+              <div className="flex flex-col text-right">
+                <span className="text-label-sm uppercase tracking-wider text-on-surface-muted">
+                  Upcoming
+                </span>
+                <span className="text-title-lg text-on-surface tabular-nums">
+                  {counts.upcoming}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-label-md">
+                <span className="text-on-surface-muted">Done privately</span>
+                <span className="text-status-done-text tabular-nums">
+                  {counts.completed}/{counts.totalActive}
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className="h-full bg-status-done-text rounded-full transition-all duration-300"
+                  style={{ width: `${completionPercent}%` }}
+                />
+              </div>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {/* Compact Student Progress Summary (Completed tab) */}
+      {!isArchived && tab === "completed" && (
         <section
           aria-label="Progress summary"
-          className="bg-surface border border-outline rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          className="bg-surface border border-outline rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex flex-col">
@@ -194,25 +292,8 @@ export function DeadlineFeed() {
         </section>
       )}
 
-      {/* Soft Opt-in Notification / iOS Banner */}
+      {/* Soft Opt-in Notification / iOS Banner (placed below primary Next deadline spotlight) */}
       {!isArchived && <NotificationBanner />}
-
-      {/* Tabs & Filters */}
-      <FilterTabs
-        activeTab={tab}
-        onTabChange={setTab}
-        counts={counts}
-        courses={courses}
-        selectedCourse={course}
-        onCourseChange={setCourse}
-        selectedCategory={category}
-        onCategoryChange={setCategory}
-        query={query}
-        onQueryChange={setQuery}
-        sort={sort}
-        onSortChange={setSort}
-        onClearFilters={clearFilters}
-      />
 
       {/* Feed List */}
       {filtered.length === 0 ? (
@@ -262,32 +343,34 @@ export function DeadlineFeed() {
           />
         )
       ) : groupedUpcoming ? (
-        <div className="flex flex-col gap-5">
-          {groupedUpcoming.map((group) => (
-            <section key={group.label} className="flex flex-col gap-2">
-              <h2 className="text-label-md text-on-surface-muted uppercase tracking-wider px-0.5">
-                {group.label}
-              </h2>
-              <div className="flex flex-col gap-2.5">
-                {group.items.map((deadline) => (
-                  <DeadlineCard
-                    key={deadline.id}
-                    deadline={deadline}
-                    nowMs={nowMs}
-                    isDone={completedIds.includes(deadline.id)}
-                    readOnly={isArchived}
-                    canEdit={canPublish}
-                    onToggleDone={(id) => toggleDeadlineDone(id)}
-                    onEdit={openEdit}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        groupedUpcoming.length > 0 && (
+          <div className="flex flex-col gap-5">
+            {groupedUpcoming.map((group) => (
+              <section key={group.label} className="flex flex-col gap-2">
+                <h2 className="text-label-md text-on-surface-muted uppercase tracking-wider px-0.5">
+                  {formatRelativeGroupHeader(group.label, nowMs)}
+                </h2>
+                <div className="flex flex-col gap-2.5">
+                  {group.items.map((deadline) => (
+                    <DeadlineCard
+                      key={deadline.id}
+                      deadline={deadline}
+                      nowMs={nowMs}
+                      isDone={completedIds.includes(deadline.id)}
+                      readOnly={isArchived}
+                      canEdit={canPublish}
+                      onToggleDone={(id) => toggleDeadlineDone(id)}
+                      onEdit={openEdit}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
       ) : (
         <div className="flex flex-col gap-2.5">
-          {filtered.map((deadline) => (
+          {remainingFiltered.map((deadline) => (
             <DeadlineCard
               key={deadline.id}
               deadline={deadline}
@@ -308,7 +391,7 @@ export function DeadlineFeed() {
           <button
             type="button"
             onClick={() => setShowCancelled((prev) => !prev)}
-            className="self-start text-label-md text-on-surface-muted hover:text-on-surface inline-flex items-center gap-1.5"
+            className="self-start inline-flex items-center gap-1.5 min-h-[44px] px-2 -ml-2 rounded-sm text-label-md text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>
               {showCancelled ? "Hide" : "Show"} cancelled deadlines (
@@ -336,7 +419,7 @@ export function DeadlineFeed() {
         <button
           type="button"
           onClick={openCreate}
-          className="sm:hidden fixed bottom-20 right-4 z-20 inline-flex items-center gap-2 min-h-[48px] px-4 py-3 rounded-full bg-primary text-on-primary shadow-[var(--cp-shadow-overlay)] hover:bg-primary-hover text-label-lg"
+          className="sm:hidden fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] right-4 z-20 inline-flex items-center gap-2 min-h-[48px] px-4 py-3 rounded-full bg-primary text-on-primary shadow-[var(--cp-shadow-overlay)] hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           <Plus className="w-5 h-5" aria-hidden="true" />
           <span>Add deadline</span>

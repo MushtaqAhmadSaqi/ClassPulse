@@ -210,7 +210,7 @@ export function DeadlineDetail({
             <button
               type="button"
               onClick={handleDownloadIcs}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md bg-surface-canvas border border-outline hover:bg-surface-container text-label-md text-on-surface"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm bg-surface-canvas border border-outline-control hover:bg-surface-container text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <CalendarPlus className="w-4 h-4 text-primary" aria-hidden="true" />
               <span>Add to calendar (.ics)</span>
@@ -218,7 +218,7 @@ export function DeadlineDetail({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md bg-surface-canvas border border-outline hover:bg-surface-container text-label-md text-on-surface"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm bg-surface-canvas border border-outline-control hover:bg-surface-container text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {copiedLink ? (
                 <Check className="w-4 h-4 text-status-done-text" aria-hidden="true" />

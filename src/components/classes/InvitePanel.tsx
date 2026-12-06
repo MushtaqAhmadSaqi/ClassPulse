@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Check, Copy, Link2, RefreshCw } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 
 export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
   const { activeClass, rotateInviteCode, pushToast } = useClassPulse();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
+  const cancelRotateRef = useRef<HTMLButtonElement>(null);
 
   const isArchived = activeClass.status === "archived";
 
@@ -38,7 +41,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
   };
 
   return (
-    <section className="bg-surface border border-outline rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+    <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
       <div className="flex flex-col gap-1 min-w-0">
         <h2 className="text-title-md text-on-surface">Class invite code</h2>
         <p className="text-body-sm text-on-surface-muted">
@@ -47,7 +50,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
             : `Share this code or invite link with students in ${activeClass.name}.`}
         </p>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className="px-3 py-1.5 rounded-md bg-surface-container border border-outline font-mono text-mono-code text-on-surface">
+          <span className="px-3 py-1.5 rounded-sm bg-surface-container border border-outline-control font-mono text-mono-code text-on-surface">
             {activeClass.inviteCode}
           </span>
           {(copiedCode || copiedLink) && (
@@ -82,7 +85,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
         {showRotate && (
           <Button
             variant="danger"
-            onClick={() => rotateInviteCode(activeClass.id)}
+            onClick={() => setConfirmRotateOpen(true)}
             disabled={isArchived}
           >
             <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -90,6 +93,42 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
           </Button>
         )}
       </div>
+
+      <Modal
+        open={confirmRotateOpen}
+        onClose={() => setConfirmRotateOpen(false)}
+        variant="modal"
+        maxWidthClass="max-w-sm"
+        title="Rotate invite code?"
+        initialFocusRef={cancelRotateRef}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <p className="text-body-sm text-on-surface-muted">
+            Generating a new invite code for{" "}
+            <strong>{activeClass.name}</strong> will immediately invalidate{" "}
+            <span className="font-mono">{activeClass.inviteCode}</span> and any
+            previously shared invite links.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="danger"
+              onClick={() => {
+                rotateInviteCode(activeClass.id);
+                setConfirmRotateOpen(false);
+              }}
+            >
+              Rotate invite code
+            </Button>
+            <Button
+              ref={cancelRotateRef}
+              variant="secondary"
+              onClick={() => setConfirmRotateOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </section>
   );
 }

@@ -38,6 +38,7 @@ export function IosInstallPrompt({
       onClose={handleClose}
       variant="sheet"
       hideHeader={step === "installed"}
+      headerClassName="cp-acrylic"
       title={step === "guide" ? "Add ClassPulse to Home Screen" : undefined}
       subtitle={
         step === "guide"
@@ -101,7 +102,7 @@ export function IosInstallPrompt({
                 dismissIosGuide();
                 handleClose();
               }}
-              className="min-h-[40px] text-label-md text-on-surface-muted hover:text-on-surface"
+              className="min-h-[44px] px-4 rounded-sm text-label-md text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Remind me in 7 days
             </button>
@@ -127,7 +128,7 @@ export function IosInstallPrompt({
           <button
             type="button"
             onClick={handleClose}
-            className="text-label-md text-on-surface-muted hover:text-on-surface"
+            className="min-h-[44px] px-4 rounded-sm text-label-md text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Skip for now
           </button>

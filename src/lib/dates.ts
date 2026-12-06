@@ -138,6 +138,24 @@ export function getRelativeGroup(
 }
 
 /**
+ * Formats group headings with an explicit calendar date for Today and Tomorrow in PKT.
+ */
+export function formatRelativeGroupHeader(
+  group: "Today" | "Tomorrow" | "This week" | "Later",
+  nowMs: number = Date.now()
+): string {
+  if (group !== "Today" && group !== "Tomorrow") return group;
+  const targetMs = group === "Today" ? nowMs : nowMs + DAY_MS;
+  const datePart = new Intl.DateTimeFormat("en-GB", {
+    timeZone: PKT_TIMEZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(targetMs));
+  return `${group} · ${datePart}`;
+}
+
+/**
  * Computes which 48h/24h/2h reminder tiers remain in the future for a given due date.
  */
 export function getEligibleReminderTiers(

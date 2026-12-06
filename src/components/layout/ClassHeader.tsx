@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -39,6 +39,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useClassPulse();
   const { role, canViewRoster, canManageAdmin, isArchived } = useUserRole();
   const [bellOpen, setBellOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const bellTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const showDemoRoleSwitcher = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  const closeBellPopover = () => {
+    setBellOpen(false);
+    const trigger = bellTriggerRef.current;
+    if (trigger && trigger.isConnected) {
+      window.requestAnimationFrame(() => trigger.focus());
+    }
+  };
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    const focusTimer = window.requestAnimationFrame(() => {
+      popoverRef.current?.focus();
+    });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeBellPopover();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [bellOpen]);
+
+  const bellAriaLabel =
+    unreadCount > 0
+      ? `Notifications (${unreadCount} unread)`
+      : "Notifications";
 
   const isDeadlinesActive =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/deadlines");
@@ -82,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="Switch active class"
                 value={activeClass.id}
                 onChange={(e) => switchCohort(e.target.value)}
-                className="w-full appearance-none bg-transparent pr-6 text-title-md text-on-surface focus:outline-none cursor-pointer"
+                className="w-full appearance-none bg-transparent pr-6 text-title-md text-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -105,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/dashboard"
               aria-current={isDeadlinesActive ? "page" : undefined}
-              className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-label-lg transition-colors ${
+              className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-sm text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isDeadlinesActive
                   ? "bg-primary-container text-primary"
                   : "text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
@@ -118,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/settings"
               aria-current={isSettingsActive ? "page" : undefined}
-              className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-label-lg transition-colors ${
+              className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-sm text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isSettingsActive
                   ? "bg-primary-container text-primary"
                   : "text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
@@ -132,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/settings/roster"
                 aria-current={isRosterActive ? "page" : undefined}
-                className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-label-lg transition-colors ${
+                className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-sm text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isRosterActive
                     ? "bg-primary-container text-primary"
                     : "text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
@@ -147,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/admin"
                 aria-current={isAdminActive ? "page" : undefined}
-                className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-label-lg transition-colors ${
+                className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-sm text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isAdminActive
                     ? "bg-primary-container text-primary"
                     : "text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
@@ -159,36 +194,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </nav>
 
-          {/* Interactive Role Preview Switcher */}
-          <div className="px-2.5 py-2.5 rounded-md bg-surface-canvas border border-outline flex flex-col gap-1.5">
-            <span className="text-label-sm uppercase tracking-wider text-on-surface-muted">
-              Preview role
-            </span>
-            <div className="grid grid-cols-2 gap-1">
-              {[
-                { id: "user-zainab", label: "Student" },
-                { id: "user-ayesha", label: "CR" },
-                { id: "user-bilal", label: "GR" },
-                { id: "user-hamza", label: "Admin" },
-              ].map((persona) => {
-                const active = currentUser.id === persona.id;
-                return (
-                  <button
-                    key={persona.id}
-                    type="button"
-                    onClick={() => switchPersona(persona.id)}
-                    className={`min-h-[32px] px-2 rounded-sm text-label-md border transition-colors ${
-                      active
-                        ? "bg-primary text-on-primary border-primary"
-                        : "bg-surface text-on-surface-muted border-outline hover:text-on-surface"
-                    }`}
-                  >
-                    {persona.label}
-                  </button>
-                );
-              })}
+          {/* Interactive Role Preview Switcher (demo mode only) */}
+          {showDemoRoleSwitcher && (
+            <div className="px-2.5 py-2.5 rounded-md bg-surface-canvas border border-outline flex flex-col gap-1.5">
+              <span className="text-label-sm uppercase tracking-wider text-on-surface-muted">
+                Preview role
+              </span>
+              <div className="grid grid-cols-2 gap-1">
+                {[
+                  { id: "user-zainab", label: "Student" },
+                  { id: "user-ayesha", label: "CR" },
+                  { id: "user-bilal", label: "GR" },
+                  { id: "user-hamza", label: "Admin" },
+                ].map((persona) => {
+                  const active = currentUser.id === persona.id;
+                  return (
+                    <button
+                      key={persona.id}
+                      type="button"
+                      onClick={() => switchPersona(persona.id)}
+                      className={`min-h-[44px] px-2 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        active
+                          ? "bg-primary text-on-primary border-primary"
+                          : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
+                      }`}
+                    >
+                      {persona.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Account Footer */}
@@ -208,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={handleSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-container shrink-0"
+            className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <LogOut className="w-[18px] h-[18px]" />
           </button>
@@ -239,8 +276,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobile Sticky Top Header (< lg) */}
-        <header className="lg:hidden sticky top-0 z-30 bg-surface border-b border-outline px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex flex-col min-w-0">
+        <header className="lg:hidden cp-mobile-header-sticky cp-glass-header z-30 border-b px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span
                 className="w-2 h-2 rounded-full bg-primary shrink-0"
@@ -256,7 +293,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="Switch active class"
                 value={activeClass.id}
                 onChange={(e) => switchCohort(e.target.value)}
-                className="bg-transparent text-title-lg text-on-surface truncate max-w-[205px] focus:outline-none"
+                className="w-full min-h-[36px] bg-transparent text-title-lg text-on-surface truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -268,35 +305,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-0.5 shrink-0">
-            {/* Compact Mobile Persona Selector */}
-            <select
-              aria-label="Preview role"
-              value={currentUser.id}
-              onChange={(e) => switchPersona(e.target.value)}
-              className="min-h-[36px] max-w-[84px] px-2 py-1 rounded-md bg-surface-container border border-outline text-label-md text-on-surface"
-            >
-              {Object.values(DEMO_USERS).map((u) => {
-                const label =
-                  u.id === "user-zainab"
-                    ? "Student"
-                    : u.id === "user-ayesha"
-                    ? "CR"
-                    : u.id === "user-bilal"
-                    ? "GR"
-                    : "Admin";
-                return (
-                  <option key={u.id} value={u.id}>
-                    {label}
-                  </option>
-                );
-              })}
-            </select>
+            {/* Compact Mobile Persona Selector (demo mode only) */}
+            {showDemoRoleSwitcher && (
+              <select
+                aria-label="Preview role"
+                value={currentUser.id}
+                onChange={(e) => switchPersona(e.target.value)}
+                className="min-h-[44px] max-w-[88px] px-2 py-1 rounded-sm bg-surface border border-outline-control text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {Object.values(DEMO_USERS).map((u) => {
+                  const label =
+                    u.id === "user-zainab"
+                      ? "Student"
+                      : u.id === "user-ayesha"
+                      ? "CR"
+                      : u.id === "user-bilal"
+                      ? "GR"
+                      : "Admin";
+                  return (
+                    <option key={u.id} value={u.id}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
 
             {canViewRoster && (
               <Link
                 href={canManageAdmin ? "/admin" : "/settings/roster"}
-                aria-label="Class roster"
-                className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-muted hover:bg-surface-container"
+                aria-label={canManageAdmin ? "Class admin" : "Class roster"}
+                className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-muted hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Users className="w-5 h-5" />
               </Link>
@@ -304,33 +343,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
-              onClick={() => setBellOpen((prev) => !prev)}
-              aria-label="Notifications"
+              onClick={(e) => {
+                bellTriggerRef.current = e.currentTarget;
+                setBellOpen((prev) => !prev);
+              }}
+              aria-label={bellAriaLabel}
               aria-expanded={bellOpen}
-              className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-muted hover:bg-surface-container"
+              className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-muted hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-urgency-critical-text" />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-urgency-critical-text"
+                />
               )}
             </button>
           </div>
         </header>
 
-        {/* Desktop Top Utility Bar Bell Trigger (positioned subtly inside main header area via floating bell or sub-bar) */}
-        <div className="hidden lg:flex items-center justify-end px-8 pt-5 pb-0 max-w-4xl w-full mx-auto">
+        {/* Desktop Top Utility Bar Bell Trigger */}
+        <div className="hidden lg:flex items-center justify-end px-8 pt-4 pb-0 max-w-3xl w-full mx-auto">
           <div className="relative flex items-center gap-2">
             <RoleBadge role={role} />
             <button
               type="button"
-              onClick={() => setBellOpen((prev) => !prev)}
-              aria-label="Notifications"
+              onClick={(e) => {
+                bellTriggerRef.current = e.currentTarget;
+                setBellOpen((prev) => !prev);
+              }}
+              aria-label={bellAriaLabel}
               aria-expanded={bellOpen}
-              className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface hover:border-outline-strong transition-colors"
+              className="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm bg-surface border border-outline-control text-on-surface-muted hover:text-on-surface hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-urgency-critical-text" />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-urgency-critical-text"
+                />
               )}
             </button>
           </div>
@@ -341,11 +392,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <>
             <div
               aria-hidden="true"
-              onClick={() => setBellOpen(false)}
+              onClick={closeBellPopover}
               className="fixed inset-0 z-40"
             />
-            <div className="fixed right-4 top-16 lg:right-8 lg:top-16 z-50 w-[min(360px,calc(100vw-2rem))] bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal">
-              <div className="px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
+            <div
+              ref={popoverRef}
+              role="dialog"
+              aria-label="Recent alerts"
+              tabIndex={-1}
+              className="fixed right-4 top-16 lg:right-8 lg:top-16 z-50 w-[min(360px,calc(100vw-2rem))] bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
+            >
+              <div className="cp-acrylic px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-title-md text-on-surface">Recent alerts</h2>
                   <p className="text-body-sm text-on-surface-muted">
@@ -356,14 +413,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     type="button"
                     onClick={markAllAlertsRead}
-                    className="inline-flex items-center gap-1 text-label-md text-primary hover:underline"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2.5 rounded-sm text-label-md text-primary hover:bg-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <CheckCheck className="w-4 h-4" />
                     Mark read
                   </button>
                 )}
               </div>
-              <div className="max-h-[340px] overflow-y-auto divide-y divide-outline">
+              <div className="max-h-[340px] overflow-y-auto divide-y divide-outline bg-surface">
                 {notifications.length === 0 ? (
                   <p className="p-4 text-body-sm text-on-surface-muted text-center">
                     No recent alerts for {activeClass.name}.
@@ -384,7 +441,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               markAlertRead(item.id);
                               setBellOpen(false);
                             }}
-                            className="text-label-lg text-on-surface hover:text-primary"
+                            className="text-label-lg text-on-surface hover:text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             {item.title}
                           </Link>
@@ -394,7 +451,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           </span>
                         )}
                         {!item.read && (
-                          <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                          <span
+                            aria-hidden="true"
+                            className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5"
+                          />
                         )}
                       </div>
                       <p className="text-body-sm text-on-surface-muted">{item.body}</p>
@@ -405,18 +465,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ))
                 )}
               </div>
-              <div className="px-4 py-2.5 bg-surface-container border-t border-outline flex items-center justify-between">
+              <div className="cp-acrylic px-3 py-1.5 border-t border-outline flex items-center justify-between">
                 <Link
                   href="/settings"
                   onClick={() => setBellOpen(false)}
-                  className="text-label-md text-primary hover:underline"
+                  className="inline-flex items-center min-h-[44px] px-2 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Notification settings
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setBellOpen(false)}
-                  className="text-label-md text-on-surface-muted hover:text-on-surface"
+                  onClick={closeBellPopover}
+                  className="inline-flex items-center min-h-[44px] px-2.5 rounded-sm text-label-md text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Close
                 </button>
@@ -426,20 +486,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 w-full pb-24 lg:pb-12">{children}</main>
+        <main className="flex-1 w-full pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-12">
+          {children}
+        </main>
       </div>
 
       {/* Fixed Mobile Bottom Navigation (< lg) */}
       <nav
         aria-label="Mobile primary navigation"
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-outline px-3 py-1.5 grid gap-1 ${
+        className={`lg:hidden cp-glass-nav fixed bottom-0 left-0 right-0 z-30 border-t px-3 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom,0px))] grid gap-1 ${
           canManageAdmin || canViewRoster ? "grid-cols-3" : "grid-cols-2"
         }`}
       >
         <Link
           href="/dashboard"
           aria-current={isDeadlinesActive ? "page" : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             isDeadlinesActive
               ? "text-primary bg-primary-container/60"
               : "text-on-surface-muted"
@@ -452,7 +514,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/settings"
           aria-current={isSettingsActive ? "page" : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             isSettingsActive
               ? "text-primary bg-primary-container/60"
               : "text-on-surface-muted"
@@ -466,7 +528,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href={canManageAdmin ? "/admin" : "/settings/roster"}
             aria-current={isAdminActive || isRosterActive ? "page" : undefined}
-            className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md ${
+            className={`flex flex-col items-center justify-center min-h-[44px] py-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               isAdminActive || isRosterActive
                 ? "text-primary bg-primary-container/60"
                 : "text-on-surface-muted"

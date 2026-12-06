@@ -44,14 +44,14 @@ export function NotificationBanner() {
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <Button size="sm" onClick={() => setIosSheetOpen(true)}>
+            <Button onClick={() => setIosSheetOpen(true)}>
               How to install
             </Button>
             <button
               type="button"
               onClick={dismissIosGuide}
               aria-label="Dismiss iOS install prompt"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:text-on-surface"
+              className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X className="w-4 h-4" />
             </button>
@@ -87,7 +87,7 @@ export function NotificationBanner() {
 
       <div className="flex items-center gap-1.5 shrink-0 ml-auto">
         {pushStatus !== "blocked" && (
-          <Button size="sm" onClick={requestBrowserPushPermission}>
+          <Button onClick={requestBrowserPushPermission}>
             Enable reminders
           </Button>
         )}
@@ -95,7 +95,7 @@ export function NotificationBanner() {
           type="button"
           onClick={() => setBannerDismissed(true)}
           aria-label="Dismiss notification prompt"
-          className="w-9 h-9 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
+          className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X className="w-4 h-4" />
         </button>

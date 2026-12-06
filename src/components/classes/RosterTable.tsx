@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Search, UserMinus } from "lucide-react";
 import type { ClassMember, UserRole } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
@@ -21,6 +21,12 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | UserRole>("ALL");
   const [memberToRemove, setMemberToRemove] = useState<ClassMember | null>(null);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    member: ClassMember;
+    nextRole: UserRole;
+  } | null>(null);
+  const cancelRemoveRef = useRef<HTMLButtonElement>(null);
+  const cancelRoleRef = useRef<HTMLButtonElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,8 +55,18 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
     setMemberToRemove(null);
   };
 
+  const handleConfirmRoleChange = () => {
+    if (!pendingRoleChange) return;
+    updateMemberRole(
+      activeClass.id,
+      pendingRoleChange.member.userId,
+      pendingRoleChange.nextRole
+    );
+    setPendingRoleChange(null);
+  };
+
   return (
-    <section className="bg-surface border border-outline rounded-lg overflow-hidden">
+    <section className="bg-surface border border-outline rounded-md overflow-hidden">
       <div className="px-5 py-4 border-b border-outline flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-title-md text-on-surface">
@@ -75,7 +91,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search roster..."
               aria-label="Search roster"
-              className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-md bg-surface text-on-surface border border-outline text-body-sm focus:border-primary focus:outline-none"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
           </div>
 
@@ -83,7 +99,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
             aria-label="Filter by role"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as "ALL" | UserRole)}
-            className="min-h-[40px] px-2.5 py-1.5 rounded-md bg-surface text-on-surface border border-outline text-body-sm"
+            className="min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             <option value="ALL">All roles</option>
             <option value="admin">Admin</option>
@@ -133,14 +149,13 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                       <select
                         aria-label={`Role for ${member.name}`}
                         value={member.role}
-                        onChange={(e) =>
-                          updateMemberRole(
-                            activeClass.id,
-                            member.userId,
-                            e.target.value as UserRole
-                          )
-                        }
-                        className="min-h-[38px] px-2.5 py-1 rounded-md bg-surface border border-outline text-body-sm"
+                        onChange={(e) => {
+                          const nextRole = e.target.value as UserRole;
+                          if (nextRole !== member.role) {
+                            setPendingRoleChange({ member, nextRole });
+                          }
+                        }}
+                        className="min-h-[44px] px-3 py-1.5 rounded-sm bg-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                       >
                         <option value="admin">Admin</option>
                         <option value="cr">CR</option>
@@ -156,7 +171,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                       <button
                         type="button"
                         onClick={() => setMemberToRemove(member)}
-                        className="min-h-[38px] px-3 py-1 rounded-md text-status-cancelled-text hover:bg-status-cancelled-bg border border-transparent hover:border-status-cancelled-border text-label-md inline-flex items-center gap-1.5"
+                        className="min-h-[44px] px-3.5 py-1.5 rounded-sm text-status-cancelled-text hover:bg-status-cancelled-bg border border-transparent hover:border-status-cancelled-border text-label-md inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <UserMinus className="w-4 h-4" aria-hidden="true" />
                         <span>Remove</span>
@@ -200,14 +215,13 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                   <select
                     aria-label={`Role for ${member.name}`}
                     value={member.role}
-                    onChange={(e) =>
-                      updateMemberRole(
-                        activeClass.id,
-                        member.userId,
-                        e.target.value as UserRole
-                      )
-                    }
-                    className="min-h-[40px] px-2.5 py-1 rounded-md bg-surface border border-outline text-body-sm flex-1"
+                    onChange={(e) => {
+                      const nextRole = e.target.value as UserRole;
+                      if (nextRole !== member.role) {
+                        setPendingRoleChange({ member, nextRole });
+                      }
+                    }}
+                    className="min-h-[44px] px-3 py-2 rounded-sm bg-surface border border-outline-control text-body-sm flex-1 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   >
                     <option value="admin">Admin</option>
                     <option value="cr">CR</option>
@@ -216,7 +230,6 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                   </select>
                   <Button
                     variant="danger"
-                    size="sm"
                     onClick={() => setMemberToRemove(member)}
                   >
                     Remove
@@ -234,6 +247,47 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
         </div>
       )}
 
+      {/* Role Change Confirmation Modal */}
+      <Modal
+        open={Boolean(pendingRoleChange)}
+        onClose={() => setPendingRoleChange(null)}
+        variant="modal"
+        maxWidthClass="max-w-sm"
+        title="Change member role?"
+        initialFocusRef={cancelRoleRef}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <p className="text-body-sm text-on-surface-muted">
+            Change <strong>{pendingRoleChange?.member.name}</strong>&apos;s role in{" "}
+            {activeClass.name} from{" "}
+            <strong>
+              {pendingRoleChange?.member.role === "cr" ||
+              pendingRoleChange?.member.role === "gr"
+                ? pendingRoleChange.member.role.toUpperCase()
+                : pendingRoleChange?.member.role}
+            </strong>{" "}
+            to{" "}
+            <strong>
+              {pendingRoleChange?.nextRole === "cr" ||
+              pendingRoleChange?.nextRole === "gr"
+                ? pendingRoleChange.nextRole.toUpperCase()
+                : pendingRoleChange?.nextRole}
+            </strong>
+            ? Permissions update immediately.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button onClick={handleConfirmRoleChange}>Confirm role change</Button>
+            <Button
+              ref={cancelRoleRef}
+              variant="secondary"
+              onClick={() => setPendingRoleChange(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
       {/* Remove Member Confirmation Modal */}
       <Modal
         open={Boolean(memberToRemove)}
@@ -241,6 +295,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
         variant="modal"
         maxWidthClass="max-w-sm"
         title="Remove member?"
+        initialFocusRef={cancelRemoveRef}
       >
         <div className="p-5 flex flex-col gap-4">
           <p className="text-body-sm text-on-surface-muted">
@@ -253,6 +308,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
               Remove member
             </Button>
             <Button
+              ref={cancelRemoveRef}
               variant="secondary"
               onClick={() => setMemberToRemove(null)}
             >

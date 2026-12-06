@@ -20,6 +20,8 @@ export function OfflineDeadlineFeed() {
   const [loading, setLoading] = useState(true);
   const [nowMs] = useState<number>(() => Date.now());
 
+  const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
   useEffect(() => {
     let mounted = true;
     readOfflineSnapshot(currentUser.id, activeClass.id)
@@ -40,38 +42,47 @@ export function OfflineDeadlineFeed() {
 
   return (
     <div className="min-h-screen flex flex-col max-w-2xl mx-auto bg-surface-canvas pb-12">
-      {/* State Switcher for testing both cached & first-use offline views */}
-      <div className="bg-surface border-b border-outline px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-label-sm uppercase tracking-wider text-on-surface-muted mr-1">
-            Preview:
+      {/* Top Bar (demo preview toggles gated behind NEXT_PUBLIC_DEMO_MODE) */}
+      <div className="bg-surface border-b border-outline px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        {showDemoControls ? (
+          <div className="flex items-center gap-1.5">
+            <span className="text-label-sm uppercase tracking-wider text-on-surface-muted mr-1">
+              Preview:
+            </span>
+            {(
+              [
+                { id: "cached", label: "Cached feed" },
+                { id: "first-use", label: "First-use offline" },
+              ] as const
+            ).map((item) => {
+              const active =
+                (item.id === "cached" && showCached) ||
+                (item.id === "first-use" && !showCached);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPreviewMode(item.id)}
+                  className={`min-h-[44px] px-3.5 rounded-full text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    active
+                      ? "bg-primary text-on-primary border-primary"
+                      : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-label-md text-on-surface-muted">
+            Offline snapshot
           </span>
-          {(
-            [
-              { id: "cached", label: "Cached feed" },
-              { id: "first-use", label: "First-use offline" },
-            ] as const
-          ).map((item) => {
-            const active =
-              (item.id === "cached" && showCached) ||
-              (item.id === "first-use" && !showCached);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setPreviewMode(item.id)}
-                className={`px-2.5 py-1 rounded-full text-label-md border ${
-                  active
-                    ? "bg-primary text-on-primary border-primary"
-                    : "bg-surface-container text-on-surface-muted border-outline"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <Link href="/dashboard" className="text-label-md text-primary hover:underline">
+        )}
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center min-h-[44px] px-2 -mr-2 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
           Back to live app
         </Link>
       </div>
@@ -106,7 +117,7 @@ export function OfflineDeadlineFeed() {
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md border border-outline bg-surface text-label-md text-on-surface hover:bg-surface-container"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm border border-outline-control bg-surface text-label-md text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>Reconnect</span>
@@ -119,9 +130,12 @@ export function OfflineDeadlineFeed() {
               return (
                 <article
                   key={d.id}
-                  className="bg-surface border border-outline rounded-lg p-4 flex flex-col gap-1.5"
+                  className="bg-surface border border-outline rounded-md p-4 flex flex-col gap-1.5"
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-label-md text-on-surface-muted truncate max-w-full">
+                      {d.course}
+                    </span>
                     <CategoryBadge category={d.category} />
                     <CountdownBadge
                       dueAt={d.dueAt}
@@ -131,7 +145,7 @@ export function OfflineDeadlineFeed() {
                     />
                   </div>
                   <h2
-                    className={`text-title-lg ${
+                    className={`text-title-lg line-clamp-2 break-words ${
                       isDone
                         ? "line-through text-on-surface-muted"
                         : "text-on-surface"
@@ -139,8 +153,7 @@ export function OfflineDeadlineFeed() {
                   >
                     {d.title}
                   </h2>
-                  <p className="text-body-sm text-on-surface-muted">{d.course}</p>
-                  <p className="text-body-sm text-on-surface tabular-nums">
+                  <p className="text-label-lg text-on-surface tabular-nums">
                     {formatDueDatePKT(d.dueAt)}
                   </p>
                 </article>

@@ -57,6 +57,7 @@ function AddDeadlineModalContent({
   );
   const [notifyImmediately, setNotifyImmediately] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [publishedDeadline, setPublishedDeadline] = useState<Deadline | null>(null);
 
   const resolvedCourse =
@@ -77,6 +78,8 @@ function AddDeadlineModalContent({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!combinedIso) {
       setErrors({ dueAt: "Select a valid date and time." });
       return;
@@ -97,62 +100,108 @@ function AddDeadlineModalContent({
       return;
     }
 
-    if (editingDeadline) {
-      const updated = updateDeadline(editingDeadline.id, {
-        title: result.data.title,
-        course: result.data.course,
-        category: result.data.category,
-        dueAt: result.data.dueAt,
-        instructions: result.data.instructions,
-        portalUrl: result.data.portalUrl || undefined,
-        notifyImmediately: true,
-      });
-      if (updated) onClose();
-    } else {
-      const created = createDeadline({
-        title: result.data.title,
-        course: result.data.course,
-        category: result.data.category,
-        dueAt: result.data.dueAt,
-        instructions: result.data.instructions,
-        portalUrl: result.data.portalUrl || undefined,
-        notifyImmediately: result.data.notifyImmediately,
-      });
-      setPublishedDeadline(created);
+    setIsSubmitting(true);
+    try {
+      if (editingDeadline) {
+        const updated = updateDeadline(editingDeadline.id, {
+          title: result.data.title,
+          course: result.data.course,
+          category: result.data.category,
+          dueAt: result.data.dueAt,
+          instructions: result.data.instructions,
+          portalUrl: result.data.portalUrl || undefined,
+          notifyImmediately: true,
+        });
+        if (updated) onClose();
+      } else {
+        const created = createDeadline({
+          title: result.data.title,
+          course: result.data.course,
+          category: result.data.category,
+          dueAt: result.data.dueAt,
+          instructions: result.data.instructions,
+          portalUrl: result.data.portalUrl || undefined,
+          notifyImmediately: result.data.notifyImmediately,
+        });
+        setPublishedDeadline(created);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   if (publishedDeadline) {
     return (
-      <div className="px-5 py-10 flex flex-col items-center text-center gap-4">
-        <div className="w-14 h-14 rounded-full bg-status-done-bg border border-status-done-border flex items-center justify-center text-status-done-text">
-          <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
+      <Modal
+        open
+        onClose={onClose}
+        title="Deadline published"
+        subtitle={`${activeClass.name} · ${activeClass.semester}`}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="px-5 py-10 flex flex-col items-center text-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-status-done-bg border border-status-done-border flex items-center justify-center text-status-done-text">
+            <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <div className="flex flex-col gap-1 max-w-xs">
+            <h3 className="text-headline-md text-on-surface">Deadline published</h3>
+            <p className="text-body-md text-on-surface-muted">
+              {publishedDeadline.title} is now live for {activeClass.name}
+              {publishedDeadline.notifyOnCreate
+                ? " and notifications were queued."
+                : "."}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 w-full max-w-xs pt-2">
+            <Button onClick={onClose}>Back to deadlines</Button>
+            <Link
+              href={`/dashboard/deadlines/${publishedDeadline.id}`}
+              onClick={onClose}
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-sm border border-outline-control bg-surface text-on-surface hover:bg-surface-container text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Open published deadline
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-1 max-w-xs">
-          <h3 className="text-headline-md text-on-surface">Deadline published</h3>
-          <p className="text-body-md text-on-surface-muted">
-            {publishedDeadline.title} is now live for {activeClass.name}
-            {publishedDeadline.notifyOnCreate
-              ? " and notifications were queued."
-              : "."}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2.5 w-full max-w-xs pt-2">
-          <Button onClick={onClose}>Back to deadlines</Button>
-          <Link
-            href={`/dashboard/deadlines/${publishedDeadline.id}`}
-            onClick={onClose}
-            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-md border border-outline bg-surface text-on-surface hover:bg-surface-container text-label-lg"
-          >
-            Open published deadline
-          </Link>
-        </div>
-      </div>
+      </Modal>
     );
   }
 
+  const dueAtDescribedBy = errors.dueAt
+    ? "dl-due-at-error"
+    : combinedIso
+    ? "dl-due-at-preview"
+    : undefined;
+
+  const formFooter = (
+    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+      <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+        Cancel
+      </Button>
+      <Button
+        type="submit"
+        form="add-deadline-form"
+        loading={isSubmitting}
+      >
+        {isEdit ? "Save changes" : "Publish deadline"}
+      </Button>
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+    <Modal
+      open
+      onClose={onClose}
+      title={isEdit ? "Edit deadline" : "Add deadline"}
+      subtitle={`${activeClass.name} · ${activeClass.semester}`}
+      maxWidthClass="max-w-lg"
+      footer={formFooter}
+    >
+      <form
+        id="add-deadline-form"
+        onSubmit={handleSubmit}
+        className="p-5 flex flex-col gap-4"
+      >
       {isEdit && dueDateChangedOnEdit && (
         <div
           role="status"
@@ -193,7 +242,7 @@ function AddDeadlineModalContent({
               setCourseOption(e.target.value);
               setErrors((prev) => ({ ...prev, course: "" }));
             }}
-            className="w-full min-h-[44px] px-3 py-2 rounded-md bg-surface text-on-surface border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             {courses.map((c) => (
               <option key={c} value={c}>
@@ -212,7 +261,7 @@ function AddDeadlineModalContent({
             id="dl-category"
             value={category}
             onChange={(e) => setCategory(e.target.value as AssessmentCategory)}
-            className="w-full min-h-[44px] px-3 py-2 rounded-md bg-surface text-on-surface border border-outline text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
             {ASSESSMENT_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -252,7 +301,8 @@ function AddDeadlineModalContent({
               setDateStr(e.target.value);
               setErrors((prev) => ({ ...prev, dueAt: "" }));
             }}
-            error={errors.dueAt ? " " : undefined}
+            invalid={Boolean(errors.dueAt)}
+            aria-describedby={dueAtDescribedBy}
             required
           />
           <Input
@@ -263,16 +313,25 @@ function AddDeadlineModalContent({
               setTimeStr(e.target.value);
               setErrors((prev) => ({ ...prev, dueAt: "" }));
             }}
+            invalid={Boolean(errors.dueAt)}
+            aria-describedby={dueAtDescribedBy}
             required
           />
         </div>
         {errors.dueAt ? (
-          <span role="alert" className="text-body-sm text-status-cancelled-text">
+          <span
+            id="dl-due-at-error"
+            role="alert"
+            className="text-body-sm text-status-cancelled-text"
+          >
             {errors.dueAt}
           </span>
         ) : (
           combinedIso && (
-            <span className="text-body-sm text-on-surface-muted tabular-nums">
+            <span
+              id="dl-due-at-preview"
+              className="text-body-sm text-on-surface-muted tabular-nums"
+            >
               Preview: {formatDueDatePKT(combinedIso)}
             </span>
           )
@@ -321,20 +380,12 @@ function AddDeadlineModalContent({
             type="checkbox"
             checked={notifyImmediately}
             onChange={(e) => setNotifyImmediately(e.target.checked)}
-            className="w-5 h-5 rounded accent-primary border-outline-strong"
+            className="w-5 h-5 rounded accent-primary border border-outline-control"
           />
         </label>
       )}
-
-      <div className="pt-1 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit">
-          {isEdit ? "Save changes" : "Publish deadline"}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </Modal>
   );
 }
 
@@ -347,22 +398,13 @@ export function AddDeadlineModal({
   onClose: () => void;
   editingDeadline?: Deadline | null;
 }) {
-  const { activeClass } = useAssignments();
-  const isEdit = Boolean(editingDeadline);
+  if (!open) return null;
 
   return (
-    <Modal
-      open={open}
+    <AddDeadlineModalContent
+      key={`${editingDeadline?.id ?? "new"}-open`}
       onClose={onClose}
-      title={isEdit ? "Edit deadline" : "Add deadline"}
-      subtitle={`${activeClass.name} · ${activeClass.semester}`}
-      maxWidthClass="max-w-lg"
-    >
-      <AddDeadlineModalContent
-        key={`${editingDeadline?.id ?? "new"}-${open ? "open" : "closed"}`}
-        onClose={onClose}
-        editingDeadline={editingDeadline}
-      />
-    </Modal>
+      editingDeadline={editingDeadline}
+    />
   );
 }

@@ -34,7 +34,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
 
   return (
     <div className="w-full max-w-[390px] mx-auto px-4 py-10">
-      <div className="bg-surface border border-outline rounded-lg p-5 flex flex-col gap-5">
+      <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1.5 mb-1">
             <span
@@ -80,6 +80,15 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
           <Button type="submit" className="w-full">
             Join class
           </Button>
+
+          {error && (
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Return to deadlines
+            </Link>
+          )}
         </form>
 
         <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">
@@ -88,7 +97,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
           </span>
           <Link
             href="/login"
-            className="text-label-md text-primary hover:underline shrink-0"
+            className="inline-flex items-center min-h-[44px] px-2 -mr-2 rounded-sm text-label-md text-primary hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Switch account
           </Link>

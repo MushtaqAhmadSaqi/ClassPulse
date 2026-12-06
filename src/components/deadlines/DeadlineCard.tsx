@@ -15,6 +15,7 @@ export function DeadlineCard({
   isDone,
   readOnly = false,
   canEdit = false,
+  featured = false,
   onToggleDone,
   onEdit,
 }: {
@@ -23,18 +24,33 @@ export function DeadlineCard({
   isDone: boolean;
   readOnly?: boolean;
   canEdit?: boolean;
+  featured?: boolean;
   onToggleDone?: (id: string) => void;
   onEdit?: (deadline: Deadline) => void;
 }) {
   const isCancelled = deadline.lifecycle === "cancelled";
 
   return (
-    <article className="bg-surface border border-outline rounded-lg p-3.5 sm:p-4 flex items-start justify-between gap-3 hover:border-outline-strong transition-colors duration-[var(--cp-duration-state)]">
+    <article
+      className={`bg-surface rounded-md p-3.5 sm:p-4 flex items-start justify-between gap-3 transition-colors duration-[var(--cp-duration-state)] ${
+        featured
+          ? "border border-primary/35 ring-1 ring-primary/10"
+          : "border border-outline hover:border-outline-strong"
+      }`}
+    >
       <Link
         href={`/dashboard/deadlines/${deadline.id}`}
         className="flex-1 min-w-0 text-left flex flex-col gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="flex flex-wrap items-center gap-1.5">
+          {featured && !isDone && !isCancelled && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-primary border border-primary/25 text-label-sm">
+              Next up
+            </span>
+          )}
+          <span className="text-label-md text-on-surface-muted truncate max-w-full">
+            {deadline.course}
+          </span>
           <CategoryBadge category={deadline.category} />
           <CountdownBadge
             dueAt={deadline.dueAt}
@@ -51,7 +67,9 @@ export function DeadlineCard({
         </div>
 
         <h3
-          className={`text-title-lg break-words ${
+          className={`${
+            featured ? "text-spotlight-title" : "text-title-lg"
+          } line-clamp-2 break-words ${
             isDone || isCancelled
               ? "line-through text-on-surface-muted"
               : "text-on-surface"
@@ -60,12 +78,8 @@ export function DeadlineCard({
           {deadline.title}
         </h3>
 
-        <p className="text-body-sm text-on-surface-muted truncate">
-          {deadline.course}
-        </p>
-
         <p
-          className={`text-body-sm tabular-nums ${
+          className={`text-label-lg tabular-nums ${
             isDone || isCancelled ? "text-on-surface-muted" : "text-on-surface"
           }`}
         >
@@ -81,7 +95,7 @@ export function DeadlineCard({
               onClick={() => onEdit(deadline)}
               aria-label={`Edit ${deadline.title}`}
               title="Edit deadline"
-              className="hidden sm:inline-flex items-center justify-center w-[44px] h-[44px] rounded-md border border-outline bg-surface text-on-surface-muted hover:border-primary hover:text-primary transition-colors"
+              className="hidden sm:inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm border border-outline-control bg-surface text-on-surface-muted hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Pencil className="w-4 h-4" aria-hidden="true" />
             </button>

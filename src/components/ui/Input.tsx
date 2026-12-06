@@ -7,6 +7,7 @@ interface BaseFieldProps {
   label: string;
   hint?: string;
   error?: string;
+  invalid?: boolean;
   containerClassName?: string;
 }
 
@@ -14,19 +15,23 @@ export interface InputProps
   extends BaseFieldProps,
     React.InputHTMLAttributes<HTMLInputElement> {
   mono?: boolean;
+  labelAction?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   function Input(
     {
       label,
+      labelAction,
       hint,
       error,
+      invalid = false,
       mono = false,
       type = "text",
       containerClassName = "",
       className = "",
       id,
+      "aria-describedby": ariaDescribedByProp,
       ...rest
     },
     ref
@@ -36,25 +41,40 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
     const resolvedType = isPassword && showPassword ? "text" : type;
+    const isInvalid = Boolean(error) || invalid;
+    const describedBy =
+      ariaDescribedByProp ??
+      (error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined);
 
     return (
       <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
-        <label htmlFor={inputId} className="text-label-md text-on-surface">
-          {label}
-        </label>
+        {labelAction ? (
+          <div className="flex items-center justify-between gap-2">
+            {label && (
+              <label htmlFor={inputId} className="text-label-md text-on-surface">
+                {label}
+              </label>
+            )}
+            {labelAction}
+          </div>
+        ) : (
+          label && (
+            <label htmlFor={inputId} className="text-label-md text-on-surface">
+              {label}
+            </label>
+          )
+        )}
         <div className="relative">
           <input
             ref={ref}
             id={inputId}
             type={resolvedType}
-            aria-invalid={Boolean(error)}
-            aria-describedby={
-              error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
-            }
-            className={`w-full min-h-[44px] px-3 py-2 rounded-md bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
-              error
+            aria-invalid={isInvalid}
+            aria-describedby={describedBy}
+            className={`w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+              isInvalid
                 ? "border-status-cancelled-text focus:border-status-cancelled-text"
-                : "border-outline focus:border-primary"
+                : "border-outline-control focus:border-primary"
             } ${mono ? "font-mono text-mono-code tracking-wider uppercase" : "text-body-md"} ${
               isPassword ? "pr-11" : ""
             } ${className}`}
@@ -65,7 +85,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container"
+              className="absolute right-0 top-1/2 -translate-y-1/2 w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -103,17 +123,23 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       label,
       hint,
       error,
+      invalid = false,
       charCount,
       maxChars,
       containerClassName = "",
       className = "",
       id,
+      "aria-describedby": ariaDescribedByProp,
       ...rest
     },
     ref
   ) {
     const generatedId = useId();
     const inputId = id ?? generatedId;
+    const isInvalid = Boolean(error) || invalid;
+    const describedBy =
+      ariaDescribedByProp ??
+      (error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined);
 
     return (
       <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
@@ -136,19 +162,26 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         <textarea
           ref={ref}
           id={inputId}
-          aria-invalid={Boolean(error)}
-          className={`w-full px-3 py-2.5 rounded-md bg-surface text-on-surface border text-body-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
-            error
+          aria-invalid={isInvalid}
+          aria-describedby={describedBy}
+          className={`w-full px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+            isInvalid
               ? "border-status-cancelled-text focus:border-status-cancelled-text"
-              : "border-outline focus:border-primary"
+              : "border-outline-control focus:border-primary"
           } ${className}`}
           {...rest}
         />
         {hint && !error && (
-          <span className="text-body-sm text-on-surface-muted">{hint}</span>
+          <span id={`${inputId}-hint`} className="text-body-sm text-on-surface-muted">
+            {hint}
+          </span>
         )}
         {error && (
-          <span role="alert" className="text-body-sm text-status-cancelled-text">
+          <span
+            id={`${inputId}-error`}
+            role="alert"
+            className="text-body-sm text-status-cancelled-text"
+          >
             {error}
           </span>
         )}
