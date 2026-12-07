@@ -24,6 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const {
+    hydrated,
+    signedIn,
     currentUser,
     activeClass,
     classes,
@@ -43,6 +45,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const bellTriggerRef = useRef<HTMLButtonElement | null>(null);
   const showDemoRoleSwitcher = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const needsSignIn = hydrated && !signedIn;
+
+  useEffect(() => {
+    if (!needsSignIn) return;
+    const destination = pathname + window.location.search;
+    router.replace(`/login?next=${encodeURIComponent(destination)}`);
+  }, [needsSignIn, pathname, router]);
 
   const closeBellPopover = () => {
     setBellOpen(false);
@@ -90,6 +99,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const roleTag =
     role === "student" ? null : role === "admin" ? "Admin" : role.toUpperCase();
 
+  if (needsSignIn) {
+    return <main className="mx-auto max-w-xl p-6" role="status">Opening sign in…</main>;
+  }
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-canvas text-on-surface">
       {/* Desktop Fixed Left Sidebar (240px) */}
@@ -102,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               alt="ClassPulse"
               width={1200}
               height={248}
-              className="h-auto w-full max-w-[180px]"
+              className="cp-wordmark h-auto w-full max-w-[180px]"
             />
           </Link>
 
@@ -279,7 +292,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Sticky Top Header (< lg) */}
         <header className="lg:hidden cp-mobile-header-sticky z-30 border-b border-outline bg-surface px-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Link href="/dashboard" aria-label="ClassPulse home" className="grid size-11 shrink-0 place-items-center rounded-md border border-outline bg-surface">
+            <Link href="/dashboard" aria-label="ClassPulse home" className="cp-logo-button grid size-11 shrink-0 place-items-center rounded-md border border-outline bg-surface">
               <img src="/branding/classpulse-symbol.png" alt="" width={510} height={409} className="h-auto w-8" />
             </Link>
             <div className="min-w-0 flex-1">

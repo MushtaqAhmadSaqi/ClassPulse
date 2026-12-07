@@ -22,7 +22,7 @@ export default async function HomePage({
   }
 
   return (
-    <div className="min-h-screen bg-surface-canvas text-on-surface flex flex-col">
+    <div className="cp-welcome min-h-screen bg-surface-canvas text-on-surface flex flex-col">
       {/* Minimal Top Bar */}
       <header className="bg-surface border-b border-outline">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -35,7 +35,7 @@ export default async function HomePage({
               alt="ClassPulse"
               width={1200}
               height={248}
-              className="h-auto w-[108px] sm:w-[164px]"
+              className="cp-wordmark h-auto w-[108px] sm:w-[164px]"
             />
           </Link>
 

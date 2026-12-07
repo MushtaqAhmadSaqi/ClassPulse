@@ -120,7 +120,7 @@ export function AuthForm({
           alt="ClassPulse"
           width={1200}
           height={248}
-          className="h-auto w-[200px]"
+          className="cp-wordmark h-auto w-[200px]"
         />
       </Link>
 

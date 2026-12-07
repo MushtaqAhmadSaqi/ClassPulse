@@ -96,7 +96,7 @@ export interface OfflineSnapshot {
   classStatus: ClassLifecycle;
   syncedAt: string;
   expiresAt: string;
-  deadlines: Deadline[];
+  deadlines: Pick<Deadline, "id" | "title" | "course" | "category" | "dueAt" | "lifecycle">[];
   completedIds: string[];
 }
 

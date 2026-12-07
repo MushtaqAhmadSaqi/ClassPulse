@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
-import { readOfflineSnapshot } from "@/lib/pwa/offlineStore";
+import { getOfflineSnapshotExpiry, readOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import type { OfflineSnapshot } from "@/types";
 import { formatDueDatePKT, formatShortDateTimePKT } from "@/lib/dates";
 import { CategoryBadge } from "@/components/ui/Badge";
@@ -12,34 +12,41 @@ import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
 import { Button } from "@/components/ui/Button";
 
 export function OfflineDeadlineFeed() {
-  const { hydrated, currentUser, activeClass } = useClassPulse();
-  const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
+  const { hydrated, signedIn, currentUser, activeClass, activeMembers } = useClassPulse();
+  const snapshotKey = hydrated && signedIn && activeMembers.some((member) => member.userId === currentUser.id)
+    ? `${currentUser.id}:${activeClass.id}` : null;
+  const [result, setResult] = useState<{ key: string; snapshot: OfflineSnapshot | null; expired: boolean } | null>(null);
   const [previewMode, setPreviewMode] = useState<"auto" | "cached" | "first-use">(
     "auto"
   );
-  const [loading, setLoading] = useState(true);
   const [nowMs] = useState<number>(() => Date.now());
 
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!snapshotKey) return;
     let mounted = true;
+    let expiryTimer: number | undefined;
     readOfflineSnapshot(currentUser.id, activeClass.id)
-      .then((snap) => {
-        if (mounted) setSnapshot(snap);
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
+      .then((value) => {
+        if (!mounted) return;
+        setResult({ key: snapshotKey, ...value });
+        if (value.snapshot) {
+          expiryTimer = window.setTimeout(() => {
+            setResult({ key: snapshotKey, snapshot: null, expired: true });
+          }, Math.max(0, getOfflineSnapshotExpiry(value.snapshot) - Date.now()));
+        }
       });
     return () => {
       mounted = false;
+      window.clearTimeout(expiryTimer);
     };
-  }, [hydrated, currentUser.id, activeClass.id]);
+  }, [snapshotKey, currentUser.id, activeClass.id]);
 
-  const showCached =
-    previewMode === "cached" ||
-    (previewMode === "auto" && Boolean(snapshot && snapshot.deadlines.length > 0));
+  const current = result?.key === snapshotKey && previewMode !== "first-use" ? result : null;
+  const snapshot = current?.snapshot;
+  const loading = !hydrated || (snapshotKey !== null && result?.key !== snapshotKey);
+  const showCached = Boolean(snapshot);
 
   return (
     <div className="min-h-screen flex flex-col max-w-2xl mx-auto bg-surface-canvas pb-12">
@@ -97,8 +104,8 @@ export function OfflineDeadlineFeed() {
         <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="text-label-md">
           {loading ? "Offline · Checking this device" : showCached && snapshot
-            ? `Offline · Last synced ${formatShortDateTimePKT(snapshot.syncedAt)}`
-            : "Offline · No cached data yet"}
+            ? `Offline · Saved ${formatShortDateTimePKT(snapshot.syncedAt)}`
+            : current?.expired ? "Offline · Snapshot expired" : "Offline · No available snapshot"}
         </span>
       </div>
 
@@ -127,6 +134,9 @@ export function OfflineDeadlineFeed() {
           </header>
 
           <div className="flex flex-col gap-2.5">
+            {snapshot.deadlines.length === 0 && (
+              <p className="text-body-sm text-on-surface-muted">There were no deadlines when this snapshot was saved.</p>
+            )}
             {snapshot.deadlines.map((d) => {
               const isDone = snapshot.completedIds.includes(d.id);
               return (
@@ -171,8 +181,9 @@ export function OfflineDeadlineFeed() {
           <div className="flex flex-col gap-1 max-w-xs">
             <h1 className="cp-page-title">You are offline</h1>
             <p className="text-body-sm text-on-surface-muted">
-              Connect to the internet once to load your {activeClass.name}{" "}
-              deadlines for offline viewing.
+              {current?.expired
+                ? "Reconnect to refresh your class deadlines."
+                : "Open your class feed while connected to make it available offline."}
             </p>
           </div>
           <Button onClick={() => window.location.reload()}>

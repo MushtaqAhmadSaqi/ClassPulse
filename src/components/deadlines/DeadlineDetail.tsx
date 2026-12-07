@@ -42,6 +42,11 @@ export function DeadlineDetail({
     hydrated,
     getDeadlineById,
     activeClass,
+    classes,
+    allMembers,
+    currentUser,
+    signedIn,
+    isOffline,
     completedIds,
     toggleDeadlineDone,
     pushToast,
@@ -64,8 +69,12 @@ export function DeadlineDetail({
   }
 
   const deadline = getDeadlineById(deadlineId);
+  const cohort = classes.find((item) => item.id === deadline?.classId);
+  const hasMembership = signedIn && allMembers.some((member) =>
+    member.classId === cohort?.id && member.userId === currentUser.id && member.status === "active"
+  );
 
-  if (!deadline || deadline.classId !== activeClass.id) {
+  if (!deadline || !cohort || !hasMembership || (cohort.id !== activeClass.id && cohort.status !== "archived")) {
     return (
       <div className="p-6 text-center flex flex-col items-center gap-3">
         <h2 className="text-headline-md text-on-surface">Deadline unavailable</h2>
@@ -84,7 +93,8 @@ export function DeadlineDetail({
 
   const isCancelled = deadline.lifecycle === "cancelled";
   const isDone = completedIds.includes(deadline.id);
-  const isArchived = activeClass.status === "archived";
+  const isReadOnly = cohort.status === "archived" || isOffline;
+  const canManage = canPublish && !isReadOnly;
 
   const handleCopyLink = async () => {
     try {
@@ -101,7 +111,7 @@ export function DeadlineDetail({
   };
 
   const handleDownloadIcs = () => {
-    const ics = buildIcsCalendarFile(deadline, activeClass.name);
+    const ics = buildIcsCalendarFile(deadline, cohort.name);
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -117,6 +127,9 @@ export function DeadlineDetail({
 
   return (
     <div className={isModal ? "flex min-w-0 flex-col gap-4 p-5 sm:p-6" : "flex min-w-0 flex-col gap-4"}>
+      <p className="text-body-sm text-on-surface-muted">
+        {cohort.name} · {cohort.semester}{cohort.status === "archived" ? " · Archived" : ""}
+      </p>
       {/* Cancelled Banner */}
       {isCancelled && (
         <div
@@ -213,7 +226,7 @@ export function DeadlineDetail({
                 Open course portal
               </a>
             )}
-            {!isArchived && (
+            {!isReadOnly && (
               <CompletionToggle
                 variant="button"
                 isDone={isDone}
@@ -277,7 +290,7 @@ export function DeadlineDetail({
         >
           Return to deadlines
         </Button>
-      ) : canPublish && (
+      ) : canManage && (
         <div className="grid grid-cols-[1fr_1.35fr] gap-2.5 border-t border-outline pt-4">
           <Button variant="secondary" onClick={() => setEditOpen(true)}>
             <Pencil className="w-4 h-4" aria-hidden="true" />

@@ -2,7 +2,6 @@
 
 import React, { use } from "react";
 import { useRouter } from "next/navigation";
-import { useClassPulse } from "@/context/ClassPulseContext";
 import { Modal } from "@/components/ui/Modal";
 import { DeadlineDetail } from "@/components/deadlines/DeadlineDetail";
 
@@ -13,7 +12,6 @@ export default function InterceptedDeadlineModalPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { activeClass } = useClassPulse();
 
   const handleClose = () => {
     router.back();
@@ -26,7 +24,6 @@ export default function InterceptedDeadlineModalPage({
       variant="responsive"
       maxWidthClass="max-w-xl"
       title="Deadline details"
-      subtitle={activeClass.name}
     >
       <DeadlineDetail
         deadlineId={id}

@@ -1,5 +1,5 @@
 /* ClassPulse Service Worker — App Shell Cache, Offline Fallback, Web Push */
-const SHELL_CACHE = "classpulse-shell-v1";
+const SHELL_CACHE = "classpulse-shell-v2";
 const PRECACHE_URLS = [
   "/offline",
   "/manifest.json",
@@ -24,7 +24,8 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== SHELL_CACHE).map((key) => caches.delete(key))
+          keys.filter((key) => key.startsWith("classpulse-shell-") && key !== SHELL_CACHE)
+            .map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
@@ -43,20 +44,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigation requests: network-first, fall back to cached page or /offline
+  // Only the public offline shell is cached as HTML. Private records live in IndexedDB.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          if (url.pathname === "/offline" && response.ok && !response.redirected) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put("/offline", copy)).catch(() => undefined));
+          }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          const offlineFallback = await caches.match("/offline");
-          return offlineFallback || new Response("Offline", { status: 503, statusText: "Offline" });
+          const cache = await caches.open(SHELL_CACHE);
+          const offlineFallback = await cache.match("/offline");
+          if (!offlineFallback) return new Response("Offline", { status: 503, statusText: "Offline" });
+          return url.pathname === "/offline" ? offlineFallback : Response.redirect(new URL("/offline", url), 302);
         })
     );
     return;

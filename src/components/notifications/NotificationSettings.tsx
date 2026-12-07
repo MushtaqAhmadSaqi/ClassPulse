@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { AppearanceSettings } from "@/components/ui/AppearanceSettings";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -234,6 +235,8 @@ export function NotificationSettings() {
       </label>
 
       {/* iOS Home Screen Install Guide Launcher */}
+      <AppearanceSettings />
+
       <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-sm bg-surface-container border border-outline text-on-surface flex items-center justify-center shrink-0">

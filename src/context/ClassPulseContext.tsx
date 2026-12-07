@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type {
@@ -151,6 +152,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
   const [browserOffline, setBrowserOffline] = useState(false);
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const previousSnapshotUser = useRef<string | null>(null);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -199,6 +201,12 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!hydrated) return;
+    const snapshotUser = state.signedIn ? state.currentUserId : null;
+    if (previousSnapshotUser.current && previousSnapshotUser.current !== snapshotUser) {
+      void clearUserOfflineSnapshots(previousSnapshotUser.current);
+    }
+    previousSnapshotUser.current = snapshotUser;
+
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -207,23 +215,28 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
 
     const activeClass =
       state.classes.find((c) => c.id === state.activeClassId) ?? state.classes[0];
-    if (activeClass && state.signedIn) {
+    const hasMembership = state.members.some(
+      (member) => member.classId === activeClass?.id && member.userId === snapshotUser && member.status === "active"
+    );
+    if (activeClass && snapshotUser && hasMembership && !browserOffline && !simulatedOffline && navigator.onLine) {
       const classDeadlines = state.deadlines.filter(
         (d) => d.classId === activeClass.id && d.lifecycle === "active"
-      );
-      const completedIds = state.completedByUser[state.currentUserId] ?? [];
+      ).map(({ id, title, course, category, dueAt, lifecycle }) => ({
+        id, title, course, category, dueAt, lifecycle,
+      }));
+      const doneIds = new Set(state.completedByUser[snapshotUser] ?? []);
       void saveOfflineSnapshot({
-        userId: state.currentUserId,
+        userId: snapshotUser,
         classId: activeClass.id,
         className: activeClass.name,
         semester: activeClass.semester,
         classStatus: activeClass.status,
-        syncedAt: state.lastSyncedAt,
+        syncedAt: new Date().toISOString(),
         deadlines: classDeadlines,
-        completedIds,
+        completedIds: classDeadlines.filter((deadline) => doneIds.has(deadline.id)).map((deadline) => deadline.id),
       });
     }
-  }, [state, hydrated]);
+  }, [state, hydrated, browserOffline, simulatedOffline]);
 
   const currentUser = useMemo<UserProfile>(() => {
     return state.users[state.currentUserId] ?? DEMO_USERS["user-zainab"];
@@ -364,8 +377,8 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const signOut = useCallback(async () => {
-    await clearUserOfflineSnapshots(state.currentUserId);
     setState((prev) => ({ ...prev, signedIn: false }));
+    await clearUserOfflineSnapshots(state.currentUserId);
     pushToast({
       title: "Signed out",
       description: "Private offline snapshots were cleared from this device.",
@@ -417,6 +430,16 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
         };
       }
 
+      const otherEnrollment = state.members.some((member) =>
+        member.userId === state.currentUserId &&
+        member.status === "active" &&
+        member.classId !== cohort.id &&
+        state.classes.some((other) => other.id === member.classId && other.status === "active")
+      );
+      if (otherEnrollment) {
+        return { ok: false, error: "You already have an active class. Return to your deadlines." };
+      }
+
       setState((prev) => {
         const exists = prev.members.some(
           (m) =>
@@ -456,7 +479,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
       });
       return { ok: true, cohort };
     },
-    [state.classes, pushToast]
+    [state.classes, state.members, state.currentUserId, pushToast]
   );
 
   const createClass = useCallback(
@@ -1011,12 +1034,12 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="pointer-events-auto cp-animate-sheet bg-on-surface text-surface rounded-md px-4 py-3 shadow-[var(--cp-shadow-overlay)] border border-white/10 flex items-center justify-between gap-3"
+            className="pointer-events-auto cp-animate-sheet bg-surface text-on-surface rounded-md px-4 py-3 shadow-[var(--cp-shadow-overlay)] border border-outline-control flex items-center justify-between gap-3"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-label-lg text-white truncate">{toast.title}</p>
+              <p className="text-label-lg text-on-surface truncate">{toast.title}</p>
               {toast.description && (
-                <p className="text-body-sm text-white/75 truncate">{toast.description}</p>
+                <p className="text-body-sm text-on-surface-muted truncate">{toast.description}</p>
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1027,7 +1050,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
                     toast.onAction?.();
                     dismissToast(toast.id);
                   }}
-                  className="min-h-[44px] px-2.5 py-1.5 rounded-sm bg-white/15 hover:bg-white/25 text-white text-label-md font-semibold transition-colors focus-visible:outline-white"
+                  className="min-h-[44px] px-2.5 py-1.5 rounded-sm bg-primary-container hover:bg-surface-container text-primary text-label-md font-semibold transition-colors"
                 >
                   {toast.actionLabel}
                 </button>
@@ -1036,7 +1059,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Dismiss notification"
-                className="size-11 rounded-sm text-white/75 hover:text-white focus-visible:outline-white"
+                className="size-11 rounded-sm text-on-surface-muted hover:text-on-surface"
               >
                 ×
               </button>

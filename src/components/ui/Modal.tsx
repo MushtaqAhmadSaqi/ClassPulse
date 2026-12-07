@@ -192,7 +192,7 @@ export function Modal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-on-surface/40 cp-animate-fade"
+        className="fixed inset-0 bg-[var(--cp-scrim)] cp-animate-fade"
       />
 
       <div

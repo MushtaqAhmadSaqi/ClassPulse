@@ -3,7 +3,18 @@ import type { OfflineSnapshot } from "@/types";
 const DB_NAME = "classpulse-offline-v1";
 const STORE_NAME = "snapshots";
 const FALLBACK_PREFIX = "cp_offline_snapshot_";
-const SNAPSHOT_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+const SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
+let pendingWrite = Promise.resolve();
+
+function queueWrite(operation: () => Promise<void>) {
+  const result = pendingWrite.then(operation);
+  pendingWrite = result.catch(() => undefined);
+  return pendingWrite;
+}
+
+export function getOfflineSnapshotExpiry(snapshot: Pick<OfflineSnapshot, "expiresAt" | "syncedAt">) {
+  return Math.min(Date.parse(snapshot.expiresAt), Date.parse(snapshot.syncedAt) + SNAPSHOT_TTL_MS);
+}
 
 function buildSnapshotKey(userId: string, classId: string): string {
   return `${userId}:${classId}`;
@@ -30,13 +41,19 @@ function openDatabase(): Promise<IDBDatabase | null> {
   });
 }
 
-export async function saveOfflineSnapshot(
+export function saveOfflineSnapshot(snapshot: Omit<OfflineSnapshot, "expiresAt">) {
+  return queueWrite(() => writeOfflineSnapshot(snapshot));
+}
+
+async function writeOfflineSnapshot(
   snapshot: Omit<OfflineSnapshot, "expiresAt">
 ): Promise<void> {
   if (typeof window === "undefined") return;
+  const expiry = Date.parse(snapshot.syncedAt) + SNAPSHOT_TTL_MS;
+  if (!(expiry > Date.now())) return;
   const fullSnapshot: OfflineSnapshot = {
     ...snapshot,
-    expiresAt: new Date(Date.now() + SNAPSHOT_TTL_MS).toISOString(),
+    expiresAt: new Date(expiry).toISOString(),
   };
   const key = buildSnapshotKey(snapshot.userId, snapshot.classId);
 
@@ -55,21 +72,29 @@ export async function saveOfflineSnapshot(
       tx.objectStore(STORE_NAME).put(fullSnapshot, key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
     } catch {
       resolve();
     }
   });
+  db.close();
 }
 
 export async function readOfflineSnapshot(
   userId: string,
   classId: string
-): Promise<OfflineSnapshot | null> {
-  if (typeof window === "undefined") return null;
+): Promise<{ snapshot: OfflineSnapshot | null; expired: boolean }> {
+  const empty = { snapshot: null, expired: false };
+  if (typeof window === "undefined") return empty;
+  await pendingWrite;
   const key = buildSnapshotKey(userId, classId);
 
-  const isExpired = (snap: OfflineSnapshot) =>
-    new Date(snap.expiresAt).getTime() <= Date.now();
+  const inspect = (snap: OfflineSnapshot) => {
+    if (snap.userId !== userId || snap.classId !== classId || !Array.isArray(snap.deadlines)) return empty;
+    return getOfflineSnapshotExpiry(snap) > Date.now()
+      ? { snapshot: snap, expired: false }
+      : { snapshot: null, expired: true };
+  };
 
   const db = await openDatabase();
   if (db) {
@@ -83,26 +108,24 @@ export async function readOfflineSnapshot(
         resolve(null);
       }
     });
-    if (idbSnap && !isExpired(idbSnap)) {
-      return idbSnap;
-    }
+    db.close();
+    if (idbSnap) return inspect(idbSnap);
   }
 
   try {
     const raw = window.localStorage.getItem(`${FALLBACK_PREFIX}${key}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as OfflineSnapshot;
-    if (isExpired(parsed)) {
-      window.localStorage.removeItem(`${FALLBACK_PREFIX}${key}`);
-      return null;
-    }
-    return parsed;
+    if (!raw) return empty;
+    return inspect(JSON.parse(raw) as OfflineSnapshot);
   } catch {
-    return null;
+    return empty;
   }
 }
 
-export async function clearUserOfflineSnapshots(userId: string): Promise<void> {
+export function clearUserOfflineSnapshots(userId: string) {
+  return queueWrite(() => deleteUserOfflineSnapshots(userId));
+}
+
+async function deleteUserOfflineSnapshots(userId: string): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
@@ -133,8 +156,10 @@ export async function clearUserOfflineSnapshots(userId: string): Promise<void> {
       };
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
     } catch {
       resolve();
     }
   });
+  db.close();
 }

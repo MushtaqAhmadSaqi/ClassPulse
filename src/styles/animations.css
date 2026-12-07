@@ -1,0 +1,69 @@
+/* Subtle overlay & sheet enter motion */
+@keyframes cp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cp-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cp-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cp-animate-fade {
+  animation: cp-fade-in var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+.cp-animate-sheet {
+  animation: cp-sheet-up var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+.cp-animate-modal {
+  animation: cp-modal-pop var(--cp-duration-enter) var(--cp-ease-enter) both;
+}
+
+.cp-page-enter {
+  animation: cp-fade-in 140ms ease-out both;
+}
+
+.cp-button-press:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-page-enter,
+  .cp-animate-fade,
+  .cp-animate-sheet,
+  .cp-animate-modal {
+    animation: none !important;
+  }
+
+  .cp-button-press:not(:disabled):active {
+    transform: none;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+  }
+}

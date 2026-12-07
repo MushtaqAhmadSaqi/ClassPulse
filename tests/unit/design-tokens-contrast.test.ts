@@ -60,7 +60,7 @@ function contrastRatio(a: Rgba, b: Rgba): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function readCssTokens(): Record<string, string> {
+function readCssTokens(theme: "light" | "dark"): Record<string, string> {
   const css = fs.readFileSync(
     path.resolve(process.cwd(), "src/styles/tokens.css"),
     "utf8"
@@ -68,14 +68,15 @@ function readCssTokens(): Record<string, string> {
   const tokens: Record<string, string> = {};
   const regex = /(--cp-[a-z0-9-]+)\s*:\s*([^;]+);/gi;
   let match: RegExpExecArray | null;
-  while ((match = regex.exec(css)) !== null) {
+  const [light, dark] = css.split(':root[data-theme="dark"]');
+  while ((match = regex.exec(theme === "dark" ? light + dark : light)) !== null) {
     tokens[match[1]] = match[2].trim();
   }
   return tokens;
 }
 
-describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
-  const tokens = readCssTokens();
+describe.each(["light", "dark"] as const)("%s design token contrast", (theme) => {
+  const tokens = readCssTokens(theme);
 
   it("meets >= 4.5:1 contrast for all semantic text and urgency pairs", () => {
     const pairs: Array<[string, string]> = [
@@ -123,6 +124,7 @@ describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
       parseColor(tokens["--cp-primary"]),
       parseColor(tokens["--cp-urgency-critical-text"]),
       parseColor(tokens["--cp-on-surface"]),
+      parseColor(theme === "dark" ? "#FFFFFF" : "#000000"),
     ];
 
     for (const surface of ["--cp-glass-bg", "--cp-acrylic-bg"]) {
@@ -133,17 +135,24 @@ describe("design tokens WCAG 2.2 AA contrast and material fallbacks", () => {
       }
     }
   });
+});
 
+describe("solid material fallbacks", () => {
   it("defines solid-first glass/acrylic rules with @supports and reduced-transparency fallbacks", () => {
     const globalsCss = fs.readFileSync(
       path.resolve(process.cwd(), "src/styles/globals.css"),
       "utf8"
     );
-    expect(globalsCss).toContain(".cp-glass-nav");
-    expect(globalsCss).toContain(".cp-acrylic");
-    expect(globalsCss).toContain("@supports (backdrop-filter: blur(1px))");
-    expect(globalsCss).toContain("@media (prefers-reduced-transparency: reduce)");
-    expect(globalsCss).toContain("@media (prefers-reduced-motion: reduce)");
+    const glassCss = fs.readFileSync(path.resolve(process.cwd(), "src/styles/glass.css"), "utf8");
+    const animationCss = fs.readFileSync(path.resolve(process.cwd(), "src/styles/animations.css"), "utf8");
+    expect(globalsCss).toContain('@import "./glass.css"');
+    expect(globalsCss).toContain('@import "./animations.css"');
+    expect(glassCss).toContain(".cp-glass-nav");
+    expect(glassCss).toContain(".cp-acrylic");
+    expect(glassCss).toContain("@supports (backdrop-filter: blur(1px))");
+    expect(glassCss).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(glassCss).toContain("[data-reduce-transparency]");
+    expect(animationCss).toContain("@media (prefers-reduced-motion: reduce)");
     expect(globalsCss).toContain("scroll-padding-bottom:");
   });
 });

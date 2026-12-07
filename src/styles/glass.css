@@ -1,0 +1,75 @@
+/* Solid-first materials with @supports enhancement and reduced-transparency fallback */
+.cp-glass-nav {
+  background-color: var(--cp-surface);
+  border-color: var(--cp-outline);
+  left: max(0.75rem, env(safe-area-inset-left));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.cp-glass-nav a {
+  border: 1px solid transparent;
+}
+
+.cp-glass-nav [aria-current="page"] {
+  color: var(--cp-primary);
+  background-color: var(--cp-primary-container);
+  border-color: var(--cp-primary);
+}
+
+.cp-acrylic {
+  background-color: var(--cp-acrylic-solid);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .cp-glass-nav {
+    background-color: var(--cp-glass-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--cp-glass-highlight), var(--cp-glass-shadow);
+  }
+
+  .cp-acrylic {
+    background-color: var(--cp-acrylic-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: var(--cp-acrylic-highlight);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cp-glass-nav,
+  .cp-acrylic {
+    background-color: var(--cp-opaque-material, var(--cp-surface)) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}
+
+:root[data-reduce-transparency] :is(.cp-glass-nav, .cp-acrylic) {
+  background-color: var(--cp-opaque-material, var(--cp-surface));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.cp-acrylic {
+  --cp-opaque-material: var(--cp-acrylic-solid);
+}
+
+.cp-welcome {
+  background-image:
+    radial-gradient(ellipse at 82% 18%, var(--cp-aurora-green), transparent 48%),
+    radial-gradient(ellipse at 16% 72%, var(--cp-aurora-warm), transparent 44%);
+}
+
+:root[data-theme="dark"] .cp-wordmark {
+  box-sizing: content-box;
+  border: 4px solid #FFFEFA;
+  border-radius: var(--cp-radius-sm);
+  background-color: #FFFEFA;
+}
+
+:root[data-theme="dark"] .cp-logo-button {
+  background-color: #FFFEFA;
+}

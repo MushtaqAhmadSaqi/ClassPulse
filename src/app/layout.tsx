@@ -3,6 +3,7 @@ import { Manrope, Source_Sans_3 } from "next/font/google";
 import "@/styles/globals.css";
 import { ClassPulseProvider } from "@/context/ClassPulseContext";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
+import { appearanceBootstrap } from "@/lib/pwa/appearance";
 
 const headings = Manrope({
   subsets: ["latin"],
@@ -40,7 +41,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F5EF",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F5EF" },
+    { media: "(prefers-color-scheme: dark)", color: "#151D19" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -56,7 +60,11 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${headings.variable} ${body.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
+      </head>
       <body className="bg-surface-canvas text-on-surface font-sans antialiased">
         <ClassPulseProvider>
           <ServiceWorkerRegistration />

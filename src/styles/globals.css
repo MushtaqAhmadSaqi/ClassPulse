@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./glass.css";
+@import "./animations.css";
 
 @theme {
   --color-surface-canvas: var(--cp-surface-canvas);
@@ -93,6 +95,12 @@
   :focus-visible {
     outline: 2px solid var(--cp-focus);
     outline-offset: 2px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--cp-on-surface-muted);
+    opacity: 1;
   }
 
   @media (min-width: 1024px) {
@@ -248,50 +256,6 @@
   font-weight: 700;
 }
 
-/* Subtle overlay & sheet enter motion */
-@keyframes cp-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes cp-sheet-up {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes cp-modal-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.cp-animate-fade {
-  animation: cp-fade-in var(--cp-duration-enter) var(--cp-ease-enter) both;
-}
-
-.cp-animate-sheet {
-  animation: cp-sheet-up var(--cp-duration-enter) var(--cp-ease-enter) both;
-}
-
-.cp-animate-modal {
-  animation: cp-modal-pop var(--cp-duration-enter) var(--cp-ease-enter) both;
-}
-
 .cp-dialog {
   top: var(--cp-dialog-top, 0px);
   height: var(--cp-dialog-height, 100dvh);
@@ -316,65 +280,5 @@
 @media (max-height: 480px) {
   .cp-mobile-header-sticky {
     position: static;
-  }
-}
-
-/* Solid-first materials with @supports enhancement and reduced-transparency fallback */
-.cp-glass-nav {
-  background-color: var(--cp-surface);
-  border-color: var(--cp-outline);
-  left: max(0.75rem, env(safe-area-inset-left));
-  right: max(0.75rem, env(safe-area-inset-right));
-}
-
-.cp-glass-nav a {
-  border: 1px solid transparent;
-}
-
-.cp-glass-nav [aria-current="page"] {
-  color: var(--cp-primary);
-  background-color: var(--cp-primary-container);
-  border-color: var(--cp-primary);
-}
-
-.cp-acrylic {
-  background-color: var(--cp-surface-canvas);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .cp-glass-nav {
-    background-color: var(--cp-glass-bg);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow: var(--cp-glass-highlight), var(--cp-glass-shadow);
-  }
-
-  .cp-acrylic {
-    background-color: var(--cp-acrylic-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .cp-glass-nav,
-  .cp-acrylic {
-    background-color: var(--cp-surface) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    box-shadow: none !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cp-animate-fade,
-  .cp-animate-sheet,
-  .cp-animate-modal {
-    animation: none !important;
-  }
-
-  * {
-    scroll-behavior: auto !important;
-    transition-duration: 0s !important;
   }
 }

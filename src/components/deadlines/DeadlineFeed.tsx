@@ -34,7 +34,27 @@ const emptyViews = {
 };
 
 export function DeadlineFeed() {
-  const { hydrated } = useClassPulse();
+  const { hydrated, isOffline, currentUser, activeMembers } = useClassPulse();
+  if (hydrated && isOffline) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-8">
+        <p className="mb-4 text-body-md">Reconnect to update your deadlines, or open the saved read-only feed.</p>
+        <Link href="/offline" className="inline-flex min-h-[44px] items-center rounded-sm bg-primary px-4 text-label-lg text-on-primary">Open saved deadlines</Link>
+      </div>
+    );
+  }
+  if (hydrated && !activeMembers.some((member) => member.userId === currentUser.id)) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-8">
+        <StatusMessage
+          icon={<CalendarClock className="size-6" aria-hidden="true" />}
+          title="Join a class to see deadlines"
+          description="Use the invite code shared by your class representative."
+          action={<Link href="/join" className="inline-flex min-h-[44px] items-center rounded-sm bg-primary px-4 text-label-lg text-on-primary">Join class</Link>}
+        />
+      </div>
+    );
+  }
   return hydrated ? <LoadedDeadlineFeed /> : <DeadlineFeedLoading />;
 }
 
