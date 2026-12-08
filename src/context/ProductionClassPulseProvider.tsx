@@ -189,6 +189,8 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") { const status = permission === "denied" ? "blocked" : "not-enabled"; setPushStatus(status); return status; }
+      const existingReg = await navigator.serviceWorker.getRegistration();
+      if (!existingReg) await navigator.serviceWorker.register("/sw.js");
       const registration = await navigator.serviceWorker.ready;
       const padded = key.replace(/-/g, "+").replace(/_/g, "/");
       const bytes = Uint8Array.from(atob(padded + "=".repeat((4 - padded.length % 4) % 4)), c => c.charCodeAt(0));
@@ -196,7 +198,20 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
       await requestJson("/api/push/subscribe", "POST", subscription.toJSON());
       setPushStatus("enabled");
       return "enabled";
-    } catch (error) { setPushStatus("not-enabled"); reportError(error); return "not-enabled"; }
+    } catch (error) {
+      setPushStatus("not-enabled");
+      const raw = error instanceof Error ? error.message : "";
+      if (/push service error|aborterror/i.test(raw)) {
+        reportError(
+          new Error(
+            "Browser push service couldn't connect. Clear this site's data in Chrome, check Private DNS/Wi-Fi, or try mobile data."
+          )
+        );
+      } else {
+        reportError(error);
+      }
+      return "not-enabled";
+    }
   };
   const disableBrowserPush = async () => {
     try {

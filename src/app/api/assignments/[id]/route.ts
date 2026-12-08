@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
+import { dispatchPendingNotificationJobs } from "@/lib/server/notificationDispatch";
 import {
   canAdministerClass,
   canPublishDeadlines,
@@ -108,6 +109,9 @@ export async function PATCH(
       .select()
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    await dispatchPendingNotificationJobs({ assignmentId: id, limit: 5 }).catch(
+      () => undefined
+    );
     return NextResponse.json({ assignment: data });
   }
 
@@ -119,6 +123,10 @@ export async function PATCH(
     );
   }
 
+  const dueChanged =
+    new Date(existing.due_at).getTime() !==
+    new Date(validation.data.dueAt).getTime();
+
   const { data, error } = await supabase!
     .from("assignments")
     .update({
@@ -128,14 +136,20 @@ export async function PATCH(
       due_at: validation.data.dueAt,
       instructions: validation.data.instructions,
       portal_url: validation.data.portalUrl || null,
-      scheduling_revision: new Date(existing.due_at).getTime() === new Date(validation.data.dueAt).getTime()
-        ? existing.scheduling_revision : existing.scheduling_revision + 1,
+      scheduling_revision: dueChanged
+        ? existing.scheduling_revision + 1
+        : existing.scheduling_revision,
     })
     .eq("id", id)
     .select()
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (dueChanged) {
+    await dispatchPendingNotificationJobs({ assignmentId: id, limit: 5 }).catch(
+      () => undefined
+    );
+  }
   return NextResponse.json({ assignment: data });
 }
 

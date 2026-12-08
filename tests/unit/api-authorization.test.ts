@@ -8,13 +8,14 @@ import { POST as dispatch } from "@/app/api/notifications/dispatch/route";
 import { GET as callback } from "@/app/auth/callback/route";
 import { GET as confirm } from "@/app/auth/confirm/route";
 import { POST as join } from "@/app/api/classes/join/route";
-const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), rpc: vi.fn(), worker: vi.fn(), from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), dispatchJobs: vi.fn(), rpc: vi.fn(), worker: vi.fn(), from: vi.fn() }));
 vi.mock("@/lib/server/session", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/server/session")>(), getAuthenticatedSessionUser: mocks.user }));
 vi.mock("@/lib/server/supabaseServer", () => ({ isSupabaseConfigured: () => true, createSupabaseServerClient: async () => ({ rpc: mocks.rpc, from: mocks.from }) }));
 vi.mock("@/lib/server/supabaseWorker", () => ({ createSupabaseWorkerClient: mocks.worker }));
 vi.mock("@/lib/server/assignments", () => ({ listClassAssignments: vi.fn(), publishAssignment: mocks.publishAssignment }));
+vi.mock("@/lib/server/notificationDispatch", () => ({ dispatchPendingNotificationJobs: mocks.dispatchJobs }));
 vi.mock("@/lib/server/authorization", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/server/authorization")>(), requireActiveMembership: mocks.membership }));
-beforeEach(() => { vi.resetAllMocks(); mocks.user.mockResolvedValue({ id: "verified-user" }); mocks.publishAssignment.mockResolvedValue({ id: "saved" }); });
+beforeEach(() => { vi.resetAllMocks(); mocks.user.mockResolvedValue({ id: "verified-user" }); mocks.publishAssignment.mockResolvedValue({ id: "saved" }); mocks.dispatchJobs.mockResolvedValue({ claimed: 0, sent: 0, failed: 0, skipped: 0 }); });
 afterEach(() => vi.unstubAllEnvs());
 function request(body: object) { return new Request("https://app.test.invalid/api/assignments", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }); }
 function payload() { return { classId: "my-class", authorId: "forged-author", title: "Test deadline", course: "CS-101", category: "quiz", instructions: "Read the chapter", dueAt: new Date(Date.now() + 3 * 86400000).toISOString(), notifyImmediately: true }; }
@@ -194,5 +195,18 @@ describe("API authorization boundaries", () => {
     );
     expect(declineConfirmed.status).toBe(409);
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("dispatches push jobs immediately on publish when notifyImmediately is true and skips when false", async () => {
+    mocks.membership.mockResolvedValue({ role: "cr", classes: { status: "active" } });
+
+    const notifyRes = await publish(request(payload()));
+    expect(notifyRes.status).toBe(201);
+    expect(mocks.dispatchJobs).toHaveBeenCalledWith({ assignmentId: "saved", limit: 5 });
+
+    mocks.dispatchJobs.mockClear();
+    const silentRes = await publish(request({ ...payload(), notifyImmediately: false }));
+    expect(silentRes.status).toBe(201);
+    expect(mocks.dispatchJobs).not.toHaveBeenCalled();
   });
 });

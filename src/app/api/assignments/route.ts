@@ -4,6 +4,7 @@ import { createSeedDeadlines } from "@/lib/seedData";
 import { isSupabaseConfigured } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import { listClassAssignments, publishAssignment } from "@/lib/server/assignments";
+import { dispatchPendingNotificationJobs } from "@/lib/server/notificationDispatch";
 import { canPublishDeadlines, requireActiveMembership, isMembershipClassActive } from "@/lib/server/authorization";
 
 export async function GET(request: Request) {
@@ -73,5 +74,11 @@ export async function POST(request: Request) {
   }
 
   const created = await publishAssignment(classId, user.id, validation.data);
+  if (created?.id && validation.data.notifyImmediately) {
+    await dispatchPendingNotificationJobs({
+      assignmentId: created.id,
+      limit: 5,
+    }).catch(() => undefined);
+  }
   return NextResponse.json({ assignment: created }, { status: 201 });
 }
