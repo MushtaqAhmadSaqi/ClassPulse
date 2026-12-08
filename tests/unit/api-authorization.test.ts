@@ -1,6 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { POST as publish } from "@/app/api/assignments/route";
+import { POST as signup } from "@/app/api/auth/signup/route";
 import { PATCH as updateClass } from "@/app/api/classes/[classId]/route";
+import { DELETE as declinePending, GET as listPending, POST as approvePending } from "@/app/api/classes/[classId]/pending/route";
 import { POST as scan } from "@/app/api/cron/reminders/route";
 import { POST as dispatch } from "@/app/api/notifications/dispatch/route";
 import { GET as callback } from "@/app/auth/callback/route";
@@ -64,5 +66,133 @@ describe("API authorization boundaries", () => {
     expect(response.status).toBe(200);
     const updatedPayload = update.mock.calls[0][0] as { invite_code: string };
     expect(updatedPayload.invite_code).toMatch(/^BSCS5A[A-Z0-9]{4}$/);
+  });
+
+  it("creates pending unconfirmed users on POST /api/auth/signup and maps duplicate emails to 409", async () => {
+    const createUser = vi.fn().mockResolvedValue({ data: { user: { id: "u-1" } }, error: null });
+    mocks.worker.mockReturnValue({ auth: { admin: { createUser } } });
+
+    const res = await signup(
+      new Request("https://app.test.invalid/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Mushtaq Ahmad",
+          email: "SP25-BAI-047@ISBSTUDENT.COMSATS.EDU.PK",
+          password: "strong-password",
+          inviteCode: "bscs5a-2027",
+        }),
+      })
+    );
+    expect(res.status).toBe(201);
+    expect(createUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "sp25-bai-047@isbstudent.comsats.edu.pk",
+        email_confirm: false,
+        user_metadata: expect.objectContaining({
+          display_name: "Mushtaq Ahmad",
+          approval_status: "pending",
+          requested_invite_code: "BSCS5A2027",
+        }),
+      })
+    );
+
+    createUser.mockResolvedValueOnce({ data: null, error: new Error("User already been registered") });
+    const dup = await signup(
+      new Request("https://app.test.invalid/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Mushtaq Ahmad",
+          email: "sp25-bai-047@isbstudent.comsats.edu.pk",
+          password: "strong-password",
+        }),
+      })
+    );
+    expect(dup.status).toBe(409);
+  });
+
+  it("blocks non-admins from pending approvals and lets admins approve or safely decline pending users", async () => {
+    mocks.membership.mockResolvedValue({ role: "cr", classes: { id: "c-1", status: "active" } });
+    const forbidden = await listPending(new Request("https://app.test.invalid/api/classes/c-1/pending"), {
+      params: Promise.resolve({ classId: "c-1" }),
+    });
+    expect(forbidden.status).toBe(403);
+
+    mocks.membership.mockResolvedValue({ role: "admin", classes: { id: "c-1", status: "active" } });
+    const listUsers = vi.fn().mockResolvedValue({
+      data: {
+        users: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            email: "pending@nu.edu.pk",
+            email_confirmed_at: null,
+            created_at: "2026-12-08T10:00:00Z",
+            user_metadata: { display_name: "Pending Student", requested_invite_code: "BSCS5A2027" },
+          },
+          {
+            id: "22222222-2222-4222-8222-222222222222",
+            email: "confirmed@nu.edu.pk",
+            email_confirmed_at: "2026-12-08T09:00:00Z",
+            created_at: "2026-12-08T09:00:00Z",
+            user_metadata: { display_name: "Confirmed Student" },
+          },
+        ],
+      },
+      error: null,
+    });
+    const getUserById = vi.fn().mockResolvedValue({
+      data: { user: { id: "11111111-1111-4111-8111-111111111111", email_confirmed_at: null, user_metadata: { display_name: "Pending Student" } } },
+      error: null,
+    });
+    const updateUserById = vi.fn().mockResolvedValue({ error: null });
+    const deleteUser = vi.fn().mockResolvedValue({ error: null });
+    mocks.worker.mockReturnValue({ auth: { admin: { listUsers, getUserById, updateUserById, deleteUser } } });
+    mocks.from.mockReturnValue({
+      select: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
+    });
+    mocks.rpc.mockResolvedValue({ error: null });
+
+    const listRes = await listPending(new Request("https://app.test.invalid/api/classes/c-1/pending"), {
+      params: Promise.resolve({ classId: "c-1" }),
+    });
+    expect(listRes.status).toBe(200);
+    const listed = await listRes.json();
+    expect(listed.pending).toHaveLength(1);
+    expect(listed.pending[0].email).toBe("pending@nu.edu.pk");
+
+    const approveRes = await approvePending(
+      new Request("https://app.test.invalid/api/classes/c-1/pending", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: "11111111-1111-4111-8111-111111111111", role: "student" }),
+      }),
+      { params: Promise.resolve({ classId: "c-1" }) }
+    );
+    expect(approveRes.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("approve_cohort_member", {
+      target_class: "c-1",
+      target_user: "11111111-1111-4111-8111-111111111111",
+      assigned_role: "student",
+    });
+    expect(updateUserById).toHaveBeenCalledWith(
+      "11111111-1111-4111-8111-111111111111",
+      expect.objectContaining({ email_confirm: true })
+    );
+
+    getUserById.mockResolvedValueOnce({
+      data: { user: { id: "22222222-2222-4222-8222-222222222222", email_confirmed_at: "2026-12-08T09:00:00Z" } },
+      error: null,
+    });
+    const declineConfirmed = await declinePending(
+      new Request("https://app.test.invalid/api/classes/c-1/pending", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: "22222222-2222-4222-8222-222222222222" }),
+      }),
+      { params: Promise.resolve({ classId: "c-1" }) }
+    );
+    expect(declineConfirmed.status).toBe(409);
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 });

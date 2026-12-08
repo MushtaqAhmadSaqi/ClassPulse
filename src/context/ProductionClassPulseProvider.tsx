@@ -251,6 +251,7 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     markAllAlertsRead: () => setReadAlerts(notifications.map(n => n.id)), markAlertRead: id => setReadAlerts(prev => [...prev, id]),
     toggleSimulatedOffline: () => { }, clearLocalOfflineCache: async () => { if (currentUser.id) await clearUserOfflineSnapshots(currentUser.id); },
     resetDemoData: () => { },
+    refreshSession: refresh,
   };
 
   if (loadError && !data) return <main className="max-w-lg mx-auto p-6 flex flex-col gap-4"><h1 className="cp-page-title">Unable to connect to ClassPulse</h1><p role="alert">{loadError}</p><button className="min-h-[44px] text-primary" onClick={() => void refresh()}>Try again</button><a href="/login">Sign in</a></main>;

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Badge";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { InvitePanel } from "@/components/classes/InvitePanel";
+import { PendingApprovalsPanel } from "@/components/classes/PendingApprovalsPanel";
 import { RosterTable } from "@/components/classes/RosterTable";
 import { ClassActions } from "@/components/classes/ClassActions";
 import { ClassForm } from "@/components/classes/ClassForm";
@@ -69,6 +70,7 @@ export default function AdminPage() {
       </header>
 
       <InvitePanel showRotate />
+      <PendingApprovalsPanel />
       <RosterTable isAdminView />
       <ClassActions />
 

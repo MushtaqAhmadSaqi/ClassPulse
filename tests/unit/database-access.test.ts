@@ -24,7 +24,7 @@ beforeAll(async () => {
     CREATE TABLE auth.users(id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}');
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;`);
-  for (const file of ["0001_core_schema.sql", "0002_notifications.sql", "0003_security_policies.sql", "0005_live_access.sql"]) {
+  for (const file of ["0001_core_schema.sql", "0002_notifications.sql", "0003_security_policies.sql", "0005_live_access.sql", "0006_admin_approval.sql"]) {
     await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   }
   for (const [role, id] of Object.entries(ids).slice(0, 5)) {
@@ -140,5 +140,18 @@ describe("live database role and enrollment security", () => {
     await asUser(ids.admin, () => db.query("SELECT public.create_cohort('Test 2','Computing','Fall 2027','ATOMIC1234')"));
     const result = await db.query("SELECT cm.role FROM public.class_members cm JOIN public.classes c ON c.id=cm.class_id WHERE c.invite_code='ATOMIC1234'");
     expect(result.rows).toEqual([{ role: "admin" }]);
+  });
+  it("allows only admins of active classes to approve and add accounts via approve_cohort_member", async () => {
+    await expect(asUser(ids.student, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/Admin access/);
+    await expect(asUser(ids.cr, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/Admin access/);
+    await expect(asUser(ids.gr, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/Admin access/);
+
+    await asUser(ids.admin, () => db.query("SELECT public.approve_cohort_member($1,$2,'cr')", [ids.cohort, ids.outsider]));
+    const updated = await db.query("SELECT role, status FROM public.class_members WHERE class_id=$1 AND user_id=$2", [ids.cohort, ids.outsider]);
+    expect(updated.rows).toEqual([{ role: "cr", status: "active" }]);
+
+    await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='archived' WHERE id=$1", [ids.cohort]));
+    await expect(asUser(ids.admin, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/read-only/);
+    await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='active' WHERE id=$1", [ids.cohort]));
   });
 });

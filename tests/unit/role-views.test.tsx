@@ -202,6 +202,24 @@ function renderWithRole(role: UserRole, ui: React.ReactNode) {
     if (url === "/api/push/subscribe") {
       return Promise.resolve(Response.json({ unsubscribed: true }));
     }
+    if (url.endsWith("/pending")) {
+      if (init?.method === "POST") {
+        return Promise.resolve(Response.json({ approved: true }));
+      }
+      return Promise.resolve(
+        Response.json({
+          pending: [
+            {
+              id: "pending-user-1",
+              name: "Mushtaq Ahmad",
+              email: "sp25-bai-047@isbstudent.comsats.edu.pk",
+              createdAt: "2026-12-08T15:00:00Z",
+              requestedCode: "BSCS5A2027",
+            },
+          ],
+        })
+      );
+    }
     return Promise.resolve(Response.json({ ok: true }));
   });
   return render(<ProductionClassPulseProvider>{ui}</ProductionClassPulseProvider>);
@@ -326,6 +344,18 @@ describe("Admin view", () => {
 
     expect(screen.getByText("BSCS5A2027")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Rotate/i })).toBeTruthy();
+    expect(await screen.findByText("Pending account approvals (1)")).toBeTruthy();
+    expect(screen.getByText("Mushtaq Ahmad")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Approve & add/i }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/classes/class-1/pending",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ userId: "pending-user-1", role: "student" }),
+        })
+      )
+    );
     expect(screen.getAllByText("zainab.tariq@nu.edu.pk").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("combobox", { name: /Role for Zainab Tariq/i }).length).toBeGreaterThan(0);
     expect(screen.getByText("Cancelled deadlines (1)")).toBeTruthy();

@@ -88,28 +88,42 @@ describe("production authentication UI", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("preserves nextPath invite codes during signup confirmation and instant session redirect", async () => {
-    const assignMock = vi.fn();
-    vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", assign: assignMock });
-    mocks.signUp.mockResolvedValue({ data: { session: { access_token: "tok" } }, error: null });
+  it("submits pending signup via /api/auth/signup with invite code and shows admin approval screen", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue(
+      Response.json({ status: "pending_approval", email: "zainab@test.invalid" }, { status: 201 })
+    );
+    vi.stubGlobal("fetch", fetchSpy);
 
     render(<AuthForm initialMode="signup" nextPath="/join?code=BSCS5A2027" />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Zainab Tariq" } });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zainab@test.invalid" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "Zainab@Test.Invalid" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "strong-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    await waitFor(() => {
-      expect(mocks.signUp).toHaveBeenCalledWith(
-        expect.objectContaining({
-          options: expect.objectContaining({
-            emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fjoin%3Fcode%3DBSCS5A2027",
-          }),
-        })
-      );
-      expect(assignMock).toHaveBeenCalledWith("/join?code=BSCS5A2027");
-    });
+    await screen.findByText("Account created — waiting for approval");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/auth/signup",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          name: "Zainab Tariq",
+          email: "zainab@test.invalid",
+          password: "strong-password",
+          inviteCode: "BSCS5A2027",
+        }),
+      })
+    );
+    expect(screen.getByRole("button", { name: "Go to sign in" })).toBeTruthy();
     vi.unstubAllGlobals();
+  });
+
+  it("explains admin approval wait when sign-in fails with Email not confirmed", async () => {
+    mocks.signInWithPassword.mockResolvedValue({ error: new Error("Email not confirmed") });
+    render(<AuthForm initialMode="login" />);
+    fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("waiting for Class Admin approval");
   });
 
   it("shows a clear fallback message when Google OAuth is disabled in Supabase", async () => {

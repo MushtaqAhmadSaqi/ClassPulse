@@ -144,6 +144,7 @@ export interface ClassPulseContextValue {
   toggleSimulatedOffline: () => void;
   clearLocalOfflineCache: () => Promise<void>;
   resetDemoData: () => void;
+  refreshSession: () => Promise<void>;
 }
 
 export const ClassPulseContext = createContext<ClassPulseContextValue | null>(null);
@@ -1045,6 +1046,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     toggleSimulatedOffline,
     clearLocalOfflineCache,
     resetDemoData,
+    refreshSession: async () => {},
   };
 
   return (

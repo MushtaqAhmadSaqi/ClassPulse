@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, MailCheck } from "lucide-react";
+import { CheckCircle2, Clock } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import {
   forgotPasswordSchema,
@@ -46,7 +46,6 @@ export function AuthForm({
     useClassPulse();
 
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
-  const postSignupPath = nextPath === "/dashboard" ? "/join" : nextPath;
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -78,6 +77,8 @@ export function AuthForm({
         : "Unable to connect. Please try again.";
     const message = /unsupported provider|provider is not enabled/i.test(raw)
       ? "Google sign-in is not enabled yet. Please sign in with your email and password."
+      : /email not confirmed/i.test(raw)
+      ? "Your account is still waiting for Class Admin approval. You will be added shortly — please try signing in again once approved."
       : raw;
     setErrors({ form: message });
   };
@@ -99,7 +100,10 @@ export function AuthForm({
     setErrors({});
     try {
       if (showDemoControls) { signInWithEmail(parsed.data.email); router.push(nextPath); return; }
-      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword(parsed.data);
+      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword({
+        email: parsed.data.email.trim().toLowerCase(),
+        password: parsed.data.password,
+      });
       if (error) throw error;
       finishSignIn(nextPath);
     } catch (error) { authError(error); } finally { setBusy(false); }
@@ -123,12 +127,27 @@ export function AuthForm({
     try {
       if (showDemoControls) signUpAccount(parsed.data.name, parsed.data.email);
       else {
-        const { data, error } = await getSupabaseBrowserClient().auth.signUp({
-          email: parsed.data.email, password: parsed.data.password,
-          options: { data: { display_name: parsed.data.name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(postSignupPath)}` }
+        const nextUrl = new URL(nextPath, "http://local");
+        const inviteCode =
+          nextUrl.searchParams.get("code") || nextUrl.searchParams.get("invite") || "";
+        const response = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: parsed.data.name,
+            email: parsed.data.email.toLowerCase(),
+            password: parsed.data.password,
+            ...(inviteCode ? { inviteCode } : {}),
+          }),
         });
-        if (error) throw error;
-        if (data.session) { finishSignIn(postSignupPath); return; }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            typeof result.error === "string"
+              ? result.error
+              : "Unable to create account. Please try again."
+          );
+        }
       }
       setVerificationSent(true);
       setMode("verify");
@@ -218,7 +237,7 @@ export function AuthForm({
               { id: "login", label: "Sign in" },
               { id: "signup", label: "Create account" },
               { id: "forgot", label: "Reset password" },
-              { id: "verify", label: "Check email" },
+              { id: "verify", label: "Pending approval" },
             ] as const
           ).map((tab) => (
             <button
@@ -473,37 +492,33 @@ export function AuthForm({
       {mode === "verify" && (
         <section className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-4">
           <div className="grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
-            <MailCheck className="w-6 h-6" aria-hidden="true" />
+            <Clock className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="cp-page-title">Check your email</h1>
+            <h1 className="cp-page-title">
+              {verificationSent
+                ? "Account created — waiting for approval"
+                : "Waiting for admin approval"}
+            </h1>
             <p className="text-body-sm text-on-surface-muted">
-              {verificationSent ? <>We sent a confirmation link to <strong>{maskEmail(email)}</strong>. Open the link to verify your account and join your class.</>
-                : <>Open the verification link in your email to confirm your account. If the link has expired, return to sign in or request a new verification email.</>}
+              {verificationSent ? (
+                <>
+                  Your account (<strong>{maskEmail(email)}</strong>) has been
+                  created. You will be added to your class shortly — please wait
+                  while your Class Admin verifies your account, then sign in.
+                </>
+              ) : (
+                <>
+                  New accounts are verified by your Class Admin before class
+                  access is enabled. Please wait until you are approved, then
+                  sign in.
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-col gap-2 w-full">
-            <Button onClick={() => router.push(postSignupPath)}>
-              Continue to join class
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy || !email}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  if (!showDemoControls) {
-                    const { error } = await getSupabaseBrowserClient().auth.resend({
-                      type: "signup", email,
-                      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(postSignupPath)}` }
-                    });
-                    if (error) throw error;
-                  }
-                  pushToast({ title: "Verification email resent", description: maskEmail(email) });
-                } catch (error) { authError(error); } finally { setBusy(false); }
-              }}
-            >
-              Resend verification email
+            <Button onClick={() => switchMode("login")}>
+              Go to sign in
             </Button>
             <button
               type="button"
