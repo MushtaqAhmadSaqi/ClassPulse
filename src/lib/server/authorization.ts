@@ -26,7 +26,7 @@ export async function requireActiveMembership(classId: string, userId: string) {
 
   const { data } = await supabase
     .from("class_members")
-    .select("id, role, status, classes(id, status)")
+    .select("id, role, status, classes(id, name, status)")
     .eq("class_id", classId)
     .eq("user_id", userId)
     .eq("status", "active")

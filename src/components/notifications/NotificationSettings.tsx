@@ -41,6 +41,7 @@ export function NotificationSettings() {
     pushStatus,
     setPushStatus,
     requestBrowserPushPermission,
+    disableBrowserPush,
     sendTestNotification,
     preferences,
     updatePreferences,
@@ -141,8 +142,8 @@ export function NotificationSettings() {
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => {
-                  setPushStatus("not-enabled");
+                onClick={async () => {
+                  await disableBrowserPush();
                   setTestBannerVisible(false);
                 }}
                 className="border border-outline-control"
@@ -292,8 +293,9 @@ export function NotificationSettings() {
             Offline &amp; device snapshot
           </h2>
           <p className="text-body-sm text-on-surface-muted">
-            Your latest {activeClass.name} feed is cached in IndexedDB for offline
-            viewing.
+            {activeClass.id
+              ? `Your latest ${activeClass.name} feed is cached in IndexedDB for offline viewing.`
+              : "Join a class to cache your deadline feed for offline viewing."}
           </p>
         </div>
 

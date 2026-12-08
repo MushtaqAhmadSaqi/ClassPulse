@@ -1,13 +1,14 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { POST as publish } from "@/app/api/assignments/route";
+import { PATCH as updateClass } from "@/app/api/classes/[classId]/route";
 import { POST as scan } from "@/app/api/cron/reminders/route";
 import { POST as dispatch } from "@/app/api/notifications/dispatch/route";
 import { GET as callback } from "@/app/auth/callback/route";
 import { GET as confirm } from "@/app/auth/confirm/route";
 import { POST as join } from "@/app/api/classes/join/route";
-const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), rpc: vi.fn(), worker: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), rpc: vi.fn(), worker: vi.fn(), from: vi.fn() }));
 vi.mock("@/lib/server/session", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/server/session")>(), getAuthenticatedSessionUser: mocks.user }));
-vi.mock("@/lib/server/supabaseServer", () => ({ isSupabaseConfigured: () => true, createSupabaseServerClient: async () => ({ rpc: mocks.rpc }) }));
+vi.mock("@/lib/server/supabaseServer", () => ({ isSupabaseConfigured: () => true, createSupabaseServerClient: async () => ({ rpc: mocks.rpc, from: mocks.from }) }));
 vi.mock("@/lib/server/supabaseWorker", () => ({ createSupabaseWorkerClient: mocks.worker }));
 vi.mock("@/lib/server/assignments", () => ({ listClassAssignments: vi.fn(), publishAssignment: mocks.publishAssignment }));
 vi.mock("@/lib/server/authorization", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/server/authorization")>(), requireActiveMembership: mocks.membership }));
@@ -39,5 +40,29 @@ describe("API authorization boundaries", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error("Membership removed") });
     const response = await join(request({ code: "TESTCLASS1" }));
     expect(response.status).toBe(409); expect(await response.json()).toEqual({ error: "Membership removed" });
+  });
+  it("rejects empty classId before membership check when publishing", async () => {
+    const body = { ...payload(), classId: "   " };
+    const response = await publish(request(body));
+    expect(response.status).toBe(400);
+    expect(mocks.membership).not.toHaveBeenCalled();
+  });
+  it("rotates invite codes using the cohort name prefix instead of UUID", async () => {
+    mocks.membership.mockResolvedValue({ role: "admin", classes: { id: "uuid-1234", name: "BSCS-5A", status: "active" } });
+    const single = vi.fn().mockResolvedValue({ data: { invite_code: "BSCS5A9999" }, error: null });
+    const select = vi.fn().mockReturnValue({ single });
+    const eq = vi.fn().mockReturnValue({ select });
+    const update = vi.fn().mockReturnValue({ eq });
+    mocks.from.mockReturnValue({ update });
+
+    const req = new Request("https://app.test.invalid/api/classes/uuid-1234", {
+      method: "PATCH",
+      body: JSON.stringify({ action: "rotate_invite" }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await updateClass(req, { params: Promise.resolve({ classId: "uuid-1234" }) });
+    expect(response.status).toBe(200);
+    const updatedPayload = update.mock.calls[0][0] as { invite_code: string };
+    expect(updatedPayload.invite_code).toMatch(/^BSCS5A[A-Z0-9]{4}$/);
   });
 });

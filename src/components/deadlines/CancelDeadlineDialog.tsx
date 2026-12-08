@@ -18,7 +18,8 @@ export function CancelDeadlineDialog({
   deadline: Deadline;
   onCancelled?: () => void;
 }) {
-  const { activeClass, cancelDeadline } = useClassPulse();
+  const { activeClass, classes, cancelDeadline } = useClassPulse();
+  const cohortName = classes.find((c) => c.id === deadline.classId)?.name ?? activeClass.name;
   const keepButtonRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const [pending, setPending] = useState(false);
@@ -54,7 +55,7 @@ export function CancelDeadlineDialog({
             </h2>
             <p className="text-body-sm text-on-surface-muted">
               All queued 48h/24h/2h reminders will be withdrawn and{" "}
-              {activeClass.name} will be notified that no submission is needed.
+              {cohortName} will be notified that no submission is needed.
             </p>
           </div>
         </div>

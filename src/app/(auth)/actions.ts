@@ -34,10 +34,14 @@ export async function signUpAction(formData: FormData) {
     return { error: "Sign up is not configured." };
   }
 
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { display_name: name } },
+    options: {
+      data: { display_name: name },
+      emailRedirectTo: `${appUrl}/auth/callback?next=/join`,
+    },
   });
   if (error) {
     return { error: error.message };

@@ -6,7 +6,7 @@ import { type AppState, mapClass, mapDeadline } from "@/lib/appState";
 import { DEFAULT_PREFERENCES } from "@/lib/seedData";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import { clearOfflineIdentity, readOfflineIdentity, saveOfflineIdentity } from "@/lib/pwa/offlineSession";
-import type { CohortClass, NotificationActivityItem, PushStatus, ToastMessage, UserProfile } from "@/types";
+import type { CohortClass, NotificationActivityItem, NotificationPreferences, PushStatus, ToastMessage, UserProfile } from "@/types";
 
 const NO_CLASS: CohortClass = { id: "", name: "No class joined", department: "", semester: "", inviteCode: "", status: "active", ownerId: "", createdAt: "" };
 const NO_USER: UserProfile = { id: "", name: "", email: "", avatarInitials: "", createdAt: "" };
@@ -31,6 +31,7 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
   const generation = useRef(0);
   const snapshotUser = useRef<string | null>(null);
   const completionPending = useRef(new Set<string>());
+  const preferencesRef = useRef<NotificationPreferences>(DEFAULT_PREFERENCES);
 
   const pushToast = useCallback((toast: Omit<ToastMessage, "id">) => {
     const id = crypto.randomUUID();
@@ -46,6 +47,7 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     if (!navigator.onLine) {
       setOffline(true);
       const identity = readOfflineIdentity();
+      preferencesRef.current = identity?.preferences ?? DEFAULT_PREFERENCES;
       setData(identity);
       snapshotUser.current = identity?.user.id ?? null;
       setHydrated(true);
@@ -67,6 +69,7 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
       if (requestGeneration !== generation.current) return;
       if (snapshotUser.current && snapshotUser.current !== result.user.id) await clearUserOfflineSnapshots(snapshotUser.current);
       snapshotUser.current = result.user.id;
+      preferencesRef.current = result.preferences ?? DEFAULT_PREFERENCES;
       setData(result);
       saveOfflineIdentity(result);
       setLastSyncedAt(new Date().toISOString());
@@ -92,6 +95,34 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     return () => { window.clearTimeout(initial); window.clearInterval(timer); window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline); window.removeEventListener("focus", onFocus); };
   }, [refresh]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    void Promise.resolve().then(async () => {
+      if (cancelled) return;
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        setPushStatus("unsupported");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        setPushStatus("blocked");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const sub = await registration.pushManager.getSubscription();
+          if (!cancelled && sub) setPushStatus("enabled");
+        } catch {
+          // Ignore service worker lookup errors.
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const currentUser = data?.user ?? NO_USER;
   const classes = data?.classes ?? [];
   const activeClass = classes.find(c => c.id === activeId) ?? classes.find(c => c.status === "active") ?? classes[0] ?? NO_CLASS;
@@ -102,25 +133,26 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
 
   useEffect(() => {
     if (!data || !activeClass.id || offline || !navigator.onLine) return;
-    void saveOfflineSnapshot({ userId: data.user.id, classId: activeClass.id, className: activeClass.name, semester: activeClass.semester,
+    void saveOfflineSnapshot({
+      userId: data.user.id, classId: activeClass.id, className: activeClass.name, semester: activeClass.semester,
       classStatus: activeClass.status, syncedAt: new Date().toISOString(),
       deadlines: data.deadlines.filter(d => d.classId === activeClass.id && d.lifecycle === "active").map(({ id, title, course, category, dueAt, lifecycle }) => ({ id, title, course, category, dueAt, lifecycle })),
-      completedIds: data.completedIds });
+      completedIds: data.completedIds
+    });
   }, [data, activeClass.id, activeClass.name, activeClass.semester, activeClass.status, offline]);
 
   // Activity is derived from persisted deadlines; it never pretends a push was delivered.
-  const notifications = activeClassDeadlines.map<NotificationActivityItem>(d => ({ id: `${d.id}:${d.updatedAt}`, deadlineId: d.id, classId: d.classId,
+  const notifications = activeClassDeadlines.map<NotificationActivityItem>(d => ({
+    id: `${d.id}:${d.updatedAt}`, deadlineId: d.id, classId: d.classId,
     kind: d.lifecycle === "cancelled" ? "cancelled" : d.schedulingRevision > 1 ? "rescheduled" : "published",
     title: `${d.lifecycle === "cancelled" ? "Cancelled" : d.schedulingRevision > 1 ? "Rescheduled" : "Published"} · ${d.title}`,
-    body: d.course, createdAt: d.updatedAt, read: readAlerts.includes(`${d.id}:${d.updatedAt}`) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    body: d.course, createdAt: d.updatedAt, read: readAlerts.includes(`${d.id}:${d.updatedAt}`)
+  })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   async function mutate(path: string, method: string, body?: unknown) {
     const result = await requestJson(path, method, body);
     await refresh();
     return result;
-  }
-  function background(path: string, method: string, body?: unknown) {
-    void mutate(path, method, body).catch(reportError);
   }
   async function confirmMutation(path: string, method: string, body?: unknown) {
     try { await mutate(path, method, body); return true; }
@@ -166,6 +198,22 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
       return "enabled";
     } catch (error) { setPushStatus("not-enabled"); reportError(error); return "not-enabled"; }
   };
+  const disableBrowserPush = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.ready;
+        const sub = await registration.pushManager.getSubscription();
+        if (sub) {
+          await requestJson("/api/push/subscribe", "DELETE", { endpoint: sub.endpoint });
+          await sub.unsubscribe();
+        }
+      }
+      setPushStatus("not-enabled");
+      pushToast({ title: "Push notifications turned off on this device" });
+    } catch (error) {
+      reportError(error);
+    }
+  };
   const value: ClassPulseContextValue = {
     hydrated, signedIn: Boolean(data), currentUser, currentRole, activeClass, classes, activeMembers,
     allMembers: data?.members ?? [], deadlines: data?.deadlines ?? [], activeClassDeadlines, completedIds,
@@ -189,19 +237,42 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     createDeadline: payload => saveDeadline(payload), updateDeadline: (id, payload) => saveDeadline(payload, id),
     cancelDeadline: id => confirmMutation(`/api/assignments/${id}`, "PATCH", { lifecycle: "cancelled" }),
     purgeDeadline: id => confirmMutation(`/api/assignments/${id}`, "DELETE"),
-    setPushStatus, requestBrowserPushPermission,
+    setPushStatus, requestBrowserPushPermission, disableBrowserPush,
     sendTestNotification: async () => { try { await requestJson("/api/push/test", "POST"); pushToast({ title: "Test notification sent" }); return true; } catch (error) { reportError(error); return false; } },
-    updatePreferences: patch => background("/api/notification-preferences", "PUT", { ...data?.preferences, ...patch }),
+    updatePreferences: (patch) => {
+      const nextPrefs: NotificationPreferences = { ...preferencesRef.current, ...patch };
+      preferencesRef.current = nextPrefs;
+      setData((prev) => (prev ? { ...prev, preferences: nextPrefs } : prev));
+      void mutate("/api/notification-preferences", "PUT", nextPrefs).catch((error) => {
+        reportError(error);
+        void refresh();
+      });
+    },
     markAllAlertsRead: () => setReadAlerts(notifications.map(n => n.id)), markAlertRead: id => setReadAlerts(prev => [...prev, id]),
-    toggleSimulatedOffline: () => {}, clearLocalOfflineCache: async () => { if (currentUser.id) await clearUserOfflineSnapshots(currentUser.id); },
-    resetDemoData: () => {},
+    toggleSimulatedOffline: () => { }, clearLocalOfflineCache: async () => { if (currentUser.id) await clearUserOfflineSnapshots(currentUser.id); },
+    resetDemoData: () => { },
   };
 
   if (loadError && !data) return <main className="max-w-lg mx-auto p-6 flex flex-col gap-4"><h1 className="cp-page-title">Unable to connect to ClassPulse</h1><p role="alert">{loadError}</p><button className="min-h-[44px] text-primary" onClick={() => void refresh()}>Try again</button><a href="/login">Sign in</a></main>;
   return <ClassPulseContext.Provider value={value}>{children}
     {loadError && <div role="alert" className="fixed top-0 inset-x-0 z-[80] bg-surface p-3 border border-outline">Could not refresh class data. Showing the last successful update.</div>}
     <div aria-live="polite" className="fixed bottom-20 right-4 z-[90] flex flex-col gap-2 max-w-[340px]">
-      {toasts.map(toast => <div key={toast.id} className="bg-surface border border-outline rounded-md p-4 shadow-lg"><p>{toast.title}</p><p className="text-body-sm">{toast.description}</p><button aria-label="Dismiss notification" className="min-h-[44px] text-primary" onClick={() => value.dismissToast(toast.id)}>Dismiss</button></div>)}
+      {toasts.map(toast => {
+        const borderClass = toast.variant === "error"
+          ? "border-status-cancelled-border"
+          : toast.variant === "success"
+            ? "border-status-done-border"
+            : toast.variant === "warning"
+              ? "border-warning-border"
+              : "border-outline";
+        return (
+          <div key={toast.id} className={`bg-surface border ${borderClass} rounded-md p-4 shadow-lg`}>
+            <p className="text-label-lg text-on-surface">{toast.title}</p>
+            {toast.description && <p className="text-body-sm text-on-surface-muted">{toast.description}</p>}
+            <button aria-label="Dismiss notification" className="min-h-[44px] text-primary" onClick={() => value.dismissToast(toast.id)}>Dismiss</button>
+          </div>
+        );
+      })}
     </div>
   </ClassPulseContext.Provider>;
 }

@@ -35,15 +35,18 @@ function maskEmail(raw: string): string {
 export function AuthForm({
   initialMode,
   nextPath = "/dashboard",
+  initialError,
 }: {
   initialMode: AuthMode;
   nextPath?: string;
+  initialError?: string;
 }) {
   const router = useRouter();
   const { signInWithEmail, signUpAccount, switchPersona, pushToast } =
     useClassPulse();
 
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const postSignupPath = nextPath === "/dashboard" ? "/join" : nextPath;
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -54,13 +57,30 @@ export function AuthForm({
     showDemoControls ? "••••••••••" : ""
   );
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>(
+    initialError ? { form: initialError } : {}
+  );
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
 
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setErrors({});
+    setInfoMessage(null);
+  };
+
   const finishSignIn = (path: string) => window.location.assign(path);
-  const authError = (error: unknown) => setErrors({ form: error instanceof Error ? error.message : "Unable to connect. Please try again." });
+  const authError = (error: unknown) => {
+    const raw =
+      error instanceof Error
+        ? error.message
+        : "Unable to connect. Please try again.";
+    const message = /unsupported provider|provider is not enabled/i.test(raw)
+      ? "Google sign-in is not enabled yet. Please sign in with your email and password."
+      : raw;
+    setErrors({ form: message });
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,10 +123,12 @@ export function AuthForm({
     try {
       if (showDemoControls) signUpAccount(parsed.data.name, parsed.data.email);
       else {
-        const { data, error } = await getSupabaseBrowserClient().auth.signUp({ email: parsed.data.email, password: parsed.data.password,
-          options: { data: { display_name: parsed.data.name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath === "/dashboard" ? "/join" : nextPath)}` } });
+        const { data, error } = await getSupabaseBrowserClient().auth.signUp({
+          email: parsed.data.email, password: parsed.data.password,
+          options: { data: { display_name: parsed.data.name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(postSignupPath)}` }
+        });
         if (error) throw error;
-        if (data.session) { finishSignIn("/join"); return; }
+        if (data.session) { finishSignIn(postSignupPath); return; }
       }
       setVerificationSent(true);
       setMode("verify");
@@ -129,8 +151,8 @@ export function AuthForm({
         if (error) throw error;
       }
       setInfoMessage(
-      `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
-    );
+        `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
+      );
     } catch (error) { authError(error); } finally { setBusy(false); }
   };
 
@@ -155,10 +177,10 @@ export function AuthForm({
         if (error) throw error;
       }
       pushToast({
-      title: "Password updated",
-      description: "You can now continue to your class feed.",
-      variant: "success",
-    });
+        title: "Password updated",
+        description: "You can now continue to your class feed.",
+        variant: "success",
+      });
       finishSignIn("/dashboard");
     } catch (error) { authError(error); } finally { setBusy(false); }
   };
@@ -175,7 +197,14 @@ export function AuthForm({
           className="cp-wordmark h-auto w-[200px]"
         />
       </Link>
-      {errors.form && <p role="alert" className="p-3 rounded-md border border-status-cancelled-border text-status-cancelled-text">{errors.form}</p>}
+      {errors.form && (
+        <p
+          role="alert"
+          className="p-3 rounded-md bg-status-cancelled-bg border border-status-cancelled-border text-body-sm text-status-cancelled-text"
+        >
+          {errors.form}
+        </p>
+      )}
 
       {/* Mode Switcher Pills (demo mode only) */}
       {showDemoControls && (
@@ -196,16 +225,11 @@ export function AuthForm({
               key={tab.id}
               type="button"
               aria-pressed={mode === tab.id}
-              onClick={() => {
-                setMode(tab.id);
-                setErrors({});
-                setInfoMessage(null);
-              }}
-              className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                mode === tab.id
-                  ? "cp-selected"
-                  : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
-              }`}
+              onClick={() => switchMode(tab.id)}
+              className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${mode === tab.id
+                ? "cp-selected"
+                : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
+                }`}
             >
               {tab.label}
             </button>
@@ -288,7 +312,7 @@ export function AuthForm({
               labelAction={
                 <button
                   type="button"
-                  onClick={() => setMode("forgot")}
+                  onClick={() => switchMode("forgot")}
                   className="min-h-[44px] px-1.5 -my-2 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Forgot password?
@@ -312,7 +336,7 @@ export function AuthForm({
             New to ClassPulse?{" "}
             <button
               type="button"
-              onClick={() => setMode("signup")}
+              onClick={() => switchMode("signup")}
               className="min-h-[44px] px-1.5 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Create account
@@ -380,7 +404,7 @@ export function AuthForm({
             Already have an account?{" "}
             <button
               type="button"
-              onClick={() => setMode("login")}
+              onClick={() => switchMode("login")}
               className="min-h-[44px] px-1.5 inline-flex items-center rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Sign in
@@ -430,14 +454,14 @@ export function AuthForm({
           <div className="flex items-center justify-between text-label-md">
             <button
               type="button"
-              onClick={() => setMode("login")}
+              onClick={() => switchMode("login")}
               className="min-h-[44px] px-1.5 -ml-1.5 inline-flex items-center rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Back to sign in
             </button>
             {showDemoControls && <button
               type="button"
-              onClick={() => setMode("reset")}
+              onClick={() => switchMode("reset")}
               className="min-h-[44px] px-1.5 -mr-1.5 inline-flex items-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Enter new password →
@@ -459,7 +483,7 @@ export function AuthForm({
             </p>
           </div>
           <div className="flex flex-col gap-2 w-full">
-            <Button onClick={() => router.push("/join")}>
+            <Button onClick={() => router.push(postSignupPath)}>
               Continue to join class
             </Button>
             <Button
@@ -469,8 +493,10 @@ export function AuthForm({
                 setBusy(true);
                 try {
                   if (!showDemoControls) {
-                    const { error } = await getSupabaseBrowserClient().auth.resend({ type: "signup", email,
-                      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/join` } });
+                    const { error } = await getSupabaseBrowserClient().auth.resend({
+                      type: "signup", email,
+                      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(postSignupPath)}` }
+                    });
                     if (error) throw error;
                   }
                   pushToast({ title: "Verification email resent", description: maskEmail(email) });
@@ -481,7 +507,7 @@ export function AuthForm({
             </Button>
             <button
               type="button"
-              onClick={() => setMode("signup")}
+              onClick={() => switchMode("signup")}
               className="min-h-[44px] px-3 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Use a different email
@@ -528,14 +554,14 @@ export function AuthForm({
           <div className="flex items-center justify-between text-label-md">
             <button
               type="button"
-              onClick={() => setMode("forgot")}
+              onClick={() => switchMode("forgot")}
               className="min-h-[44px] px-1.5 -ml-1.5 inline-flex items-center rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Request new link
             </button>
             <button
               type="button"
-              onClick={() => setMode("login")}
+              onClick={() => switchMode("login")}
               className="min-h-[44px] px-1.5 -mr-1.5 inline-flex items-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Back to sign in

@@ -40,7 +40,6 @@ export function DeadlineDetail({
   const {
     hydrated,
     getDeadlineById,
-    activeClass,
     classes,
     allMembers,
     currentUser,
@@ -77,7 +76,7 @@ export function DeadlineDetail({
       )
     : undefined;
 
-  if (!deadline || !cohort || !cohortMember || (cohort.id !== activeClass.id && cohort.status !== "archived")) {
+  if (!deadline || !cohort || !cohortMember) {
     return (
       <div className="p-6 text-center flex flex-col items-center gap-3">
         <h2 className="text-headline-md text-on-surface">Deadline unavailable</h2>

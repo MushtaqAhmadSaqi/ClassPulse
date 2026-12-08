@@ -63,7 +63,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const classId = String((body as Record<string, unknown>).classId ?? "");
+  const classId = String((body as Record<string, unknown>).classId ?? "").trim();
+  if (!classId) {
+    return NextResponse.json({ error: "Class ID is required" }, { status: 400 });
+  }
   const membership = await requireActiveMembership(classId, user.id);
   if (!membership || !canPublishDeadlines(membership.role) || !isMembershipClassActive(membership)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

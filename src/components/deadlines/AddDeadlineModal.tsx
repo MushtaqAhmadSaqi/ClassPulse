@@ -4,6 +4,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Info } from "lucide-react";
 import type { AssessmentCategory, Deadline } from "@/types";
+import { useClassPulse } from "@/context/ClassPulseContext";
 import { useAssignments } from "@/hooks/useAssignments";
 import { ASSESSMENT_CATEGORIES, validateDeadlineInput } from "@/lib/validation/assignments";
 import {
@@ -24,7 +25,11 @@ function AddDeadlineModalContent({
   onClose: () => void;
   editingDeadline: Deadline | null;
 }) {
+  const { classes } = useClassPulse();
   const { activeClass, courses, createDeadline, updateDeadline } = useAssignments();
+  const targetClass = editingDeadline
+    ? (classes.find((c) => c.id === editingDeadline.classId) ?? activeClass)
+    : activeClass;
   const isEdit = Boolean(editingDeadline);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -133,8 +138,14 @@ function AddDeadlineModalContent({
         });
         setPublishedDeadline(created);
       }
-    } catch {
-      setSubmitError(isEdit ? "Could not save changes. Try again." : "Could not publish this deadline. Try again.");
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error && error.message
+          ? error.message
+          : isEdit
+          ? "Could not save changes. Try again."
+          : "Could not publish this deadline. Try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -204,7 +215,7 @@ function AddDeadlineModalContent({
       open
       onClose={onClose}
       title={isEdit ? "Edit deadline" : "Add deadline"}
-      subtitle={`${activeClass.name} · ${activeClass.semester}`}
+      subtitle={`${targetClass.name} · ${targetClass.semester}`}
       maxWidthClass="max-w-[640px]"
       footer={formFooter}
     >
@@ -230,7 +241,7 @@ function AddDeadlineModalContent({
               aria-hidden="true"
             />
             <p className="text-body-sm">
-              Changing the due date will notify {activeClass.name} and reset
+              Changing the due date will notify {targetClass.name} and reset
               upcoming reminder tiers.
             </p>
           </div>

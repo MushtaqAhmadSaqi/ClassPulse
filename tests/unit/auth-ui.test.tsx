@@ -80,4 +80,46 @@ describe("production authentication UI", () => {
     resolve({ error: new Error("Invalid login credentials") });
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Invalid login credentials"));
   });
+
+  it("displays initialError and clears form errors when switching modes", () => {
+    render(<AuthForm initialMode="login" initialError="Sign-in could not be completed." />);
+    expect(screen.getByRole("alert").textContent).toContain("Sign-in could not be completed.");
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("preserves nextPath invite codes during signup confirmation and instant session redirect", async () => {
+    const assignMock = vi.fn();
+    vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", assign: assignMock });
+    mocks.signUp.mockResolvedValue({ data: { session: { access_token: "tok" } }, error: null });
+
+    render(<AuthForm initialMode="signup" nextPath="/join?code=BSCS5A2027" />);
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Zainab Tariq" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zainab@test.invalid" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "strong-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(mocks.signUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          options: expect.objectContaining({
+            emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fjoin%3Fcode%3DBSCS5A2027",
+          }),
+        })
+      );
+      expect(assignMock).toHaveBeenCalledWith("/join?code=BSCS5A2027");
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("shows a clear fallback message when Google OAuth is disabled in Supabase", async () => {
+    mocks.signInWithOAuth.mockResolvedValue({
+      data: {},
+      error: new Error("Unsupported provider: provider is not enabled"),
+    });
+    render(<AuthForm initialMode="login" />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Google sign-in is not enabled yet");
+  });
 });

@@ -125,27 +125,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="text-label-md text-on-surface-muted">Active class</span>
               {isArchived && <StatusPill variant="archived">Archived</StatusPill>}
             </div>
-            <div className="relative">
-              <select
-                aria-label="Switch active class"
-                value={activeClass.id}
-                onChange={(e) => switchCohort(e.target.value)}
-                className="w-full min-h-[44px] appearance-none bg-transparent pr-6 text-title-md text-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-              >
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.status === "archived" ? "(Archived)" : ""}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-0 top-1/2 -translate-y-1/2"
-              />
-            </div>
-            <p className="text-body-sm text-on-surface-muted truncate">
-              {activeClass.semester}
-            </p>
+            {classes.length > 0 ? (
+              <>
+                <div className="relative">
+                  <select
+                    aria-label="Switch active class"
+                    value={activeClass.id}
+                    onChange={(e) => switchCohort(e.target.value)}
+                    className="w-full min-h-[44px] appearance-none bg-transparent pr-6 text-title-md text-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                  >
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} {c.status === "archived" ? "(Archived)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-0 top-1/2 -translate-y-1/2"
+                  />
+                </div>
+                <p className="text-body-sm text-on-surface-muted truncate">
+                  {activeClass.semester}
+                </p>
+              </>
+            ) : (
+              <div className="flex flex-col gap-1 pt-1">
+                <p className="text-title-md text-on-surface">No class joined</p>
+                <Link
+                  href="/join"
+                  className="inline-flex min-h-[44px] items-center text-label-md text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Join a class
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Primary Navigation */}
@@ -303,18 +317,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="sr-only">
                 ClassPulse{roleTag ? ` · ${roleTag}` : ""}{isArchived ? " · Archived" : ""}
               </span>
-              <select
-                aria-label="Switch active class"
-                value={activeClass.id}
-                onChange={(e) => switchCohort(e.target.value)}
-                className="w-full min-h-[44px] bg-transparent text-label-lg text-on-surface truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}{c.status === "archived" ? " (Archived)" : ""}
-                  </option>
-                ))}
-              </select>
+              {classes.length > 0 ? (
+                <select
+                  aria-label="Switch active class"
+                  value={activeClass.id}
+                  onChange={(e) => switchCohort(e.target.value)}
+                  className="w-full min-h-[44px] bg-transparent text-label-lg text-on-surface truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{c.status === "archived" ? " (Archived)" : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Link
+                  href="/join"
+                  className="inline-flex min-h-[44px] items-center text-label-lg text-primary hover:underline truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Join a class
+                </Link>
+              )}
             </div>
           </div>
 

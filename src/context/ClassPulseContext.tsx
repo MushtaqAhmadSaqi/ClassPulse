@@ -136,6 +136,7 @@ export interface ClassPulseContextValue {
 
   setPushStatus: (status: PushStatus) => void;
   requestBrowserPushPermission: () => Promise<PushStatus>;
+  disableBrowserPush: () => Promise<void>;
   sendTestNotification: () => void | Promise<boolean>;
   updatePreferences: (patch: Partial<NotificationPreferences>) => void;
   markAllAlertsRead: () => void;
@@ -898,6 +899,13 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pushToast]);
 
+  const disableBrowserPush = useCallback(async () => {
+    setState((prev) => ({ ...prev, pushStatus: "not-enabled" }));
+    pushToast({
+      title: "Push notifications turned off on this device",
+    });
+  }, [pushToast]);
+
   const sendTestNotification = useCallback(() => {
     const nowIso = new Date().toISOString();
     const item: NotificationActivityItem = {
@@ -1029,6 +1037,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     purgeDeadline,
     setPushStatus,
     requestBrowserPushPermission,
+    disableBrowserPush,
     sendTestNotification,
     updatePreferences,
     markAllAlertsRead,

@@ -43,7 +43,12 @@ export async function PATCH(
 
   const supabase = await createSupabaseServerClient();
   if (body.action === "rotate_invite") {
-    const newCode = generateInviteCode(classId);
+    const cohortObj = Array.isArray(membership.classes) ? membership.classes[0] : membership.classes;
+    const cohortName =
+      cohortObj && typeof cohortObj === "object" && "name" in cohortObj && typeof cohortObj.name === "string"
+        ? cohortObj.name
+        : classId;
+    const newCode = generateInviteCode(cohortName);
     const { data, error } = await supabase!
       .from("classes")
       .update({ invite_code: newCode })
