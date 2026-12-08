@@ -14,7 +14,7 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-on-primary hover:bg-primary-hover border border-transparent",
+    "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed border border-transparent",
   secondary:
     "bg-surface text-on-surface border border-outline-control hover:bg-surface-container",
   danger:

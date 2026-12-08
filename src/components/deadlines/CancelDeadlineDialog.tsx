@@ -32,8 +32,8 @@ export function CancelDeadlineDialog({
     <Modal
       open={open}
       onClose={onClose}
-      variant="modal"
-      maxWidthClass="max-w-sm"
+      variant="responsive"
+      maxWidthClass="md:max-w-[420px]"
       hideHeader
       labelledBy={headingId}
       initialFocusRef={keepButtonRef}

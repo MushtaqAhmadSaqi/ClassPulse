@@ -21,7 +21,7 @@ export function RoleBadge({ role }: { role: UserRole }) {
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md shrink-0 ${styles[role]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${styles[role]}`}
     >
       {label}
     </span>
@@ -52,7 +52,7 @@ export function PushStatusBadge({ status }: { status: PushStatus }) {
   const entry = map[status];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md shrink-0 ${entry.className}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${entry.className}`}
     >
       {entry.label}
     </span>
@@ -75,7 +75,7 @@ export function StatusPill({
   };
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm border text-label-md ${styles[variant]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md ${styles[variant]}`}
     >
       {children}
     </span>

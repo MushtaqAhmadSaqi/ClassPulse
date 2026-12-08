@@ -86,6 +86,7 @@ describe.each(["light", "dark"] as const)("%s design token contrast", (theme) =>
       ["--cp-on-surface-muted", "--cp-surface-canvas"],
       ["--cp-on-primary", "--cp-primary"],
       ["--cp-on-primary", "--cp-primary-hover"],
+      ["--cp-on-primary", "--cp-primary-pressed"],
       ["--cp-primary", "--cp-primary-container"],
       ["--cp-on-primary-container", "--cp-primary-container"],
       ["--cp-accent", "--cp-accent-container"],
@@ -149,10 +150,13 @@ describe("solid material fallbacks", () => {
     expect(globalsCss).toContain('@import "./animations.css"');
     expect(glassCss).toContain(".cp-glass-nav");
     expect(glassCss).toContain(".cp-acrylic");
+    expect(glassCss).toContain(".cp-welcome-tile");
     expect(glassCss).toContain("@supports (backdrop-filter: blur(1px))");
     expect(glassCss).toContain("@media (prefers-reduced-transparency: reduce)");
     expect(glassCss).toContain("[data-reduce-transparency]");
     expect(animationCss).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(animationCss).toContain(".cp-welcome-reveal");
+    expect(animationCss).toContain(".cp-skeleton-pulse");
     expect(globalsCss).toContain("scroll-padding-bottom:");
   });
 });

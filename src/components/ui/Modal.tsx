@@ -187,18 +187,18 @@ export function Modal({
       aria-labelledby={labelledBy ?? (title && !hideHeader ? `${modalId}-title` : undefined)}
       aria-label={labelledBy || (title && !hideHeader) ? undefined : title ?? "Dialog"}
       aria-describedby={subtitle && !hideHeader ? `${modalId}-subtitle` : undefined}
-      className={`cp-dialog fixed inset-x-0 z-50 flex ${containerAlignment}`}
+      className={`cp-dialog fixed inset-x-0 z-[60] flex ${containerAlignment}`}
     >
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-[var(--cp-scrim)] cp-animate-fade"
+        className="fixed inset-0 z-50 bg-[var(--cp-scrim)] cp-animate-fade"
       />
 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative z-10 bg-surface border border-outline shadow-[var(--cp-shadow-overlay)] max-h-full flex flex-col overflow-hidden focus:outline-none ${surfaceShape}`}
+        className={`relative z-[60] bg-surface border border-outline shadow-[var(--cp-shadow-overlay)] max-h-full flex flex-col overflow-hidden focus:outline-none ${surfaceShape}`}
       >
         {!hideHeader && (
           <div className={`shrink-0 ${headerClassName}`}>

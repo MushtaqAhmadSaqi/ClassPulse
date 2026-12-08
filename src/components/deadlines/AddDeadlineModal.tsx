@@ -147,7 +147,7 @@ function AddDeadlineModalContent({
         onClose={onClose}
         title="Deadline published"
         subtitle={`${activeClass.name} · ${activeClass.semester}`}
-        maxWidthClass="max-w-lg"
+        maxWidthClass="max-w-[640px]"
       >
         <div className="px-5 py-10 flex flex-col items-center text-center gap-4">
           <div className="grid size-14 place-items-center rounded-lg border border-status-done-border bg-status-done-bg text-status-done-text">
@@ -205,7 +205,7 @@ function AddDeadlineModalContent({
       onClose={onClose}
       title={isEdit ? "Edit deadline" : "Add deadline"}
       subtitle={`${activeClass.name} · ${activeClass.semester}`}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-[640px]"
       footer={formFooter}
     >
       <form

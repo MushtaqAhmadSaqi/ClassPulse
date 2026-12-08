@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Manrope, Source_Sans_3 } from "next/font/google";
 import "@/styles/globals.css";
 import { ClassPulseProvider } from "@/context/ClassPulseContext";
@@ -62,10 +63,10 @@ export default function RootLayout({
       className={`${headings.variable} ${body.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
-      </head>
       <body className="bg-surface-canvas text-on-surface font-sans antialiased">
+        <Script id="classpulse-appearance" strategy="beforeInteractive">
+          {appearanceBootstrap}
+        </Script>
         <ClassPulseProvider>
           <ServiceWorkerRegistration />
           {children}

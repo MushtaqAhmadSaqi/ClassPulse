@@ -19,7 +19,7 @@ export function CountdownBadge({
 }) {
   if (lifecycle === "cancelled") {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-sm border border-status-cancelled-border bg-status-cancelled-bg text-status-cancelled-text text-label-sm">
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-status-cancelled-border bg-status-cancelled-bg text-status-cancelled-text text-label-sm">
         Cancelled
       </span>
     );
@@ -27,7 +27,7 @@ export function CountdownBadge({
 
   if (isDone) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-sm border border-status-done-border bg-status-done-bg text-status-done-text text-label-sm">
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-status-done-border bg-status-done-bg text-status-done-text text-label-sm">
         Completed
       </span>
     );
@@ -39,7 +39,7 @@ export function CountdownBadge({
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-sm border text-label-sm tabular-nums ${classes}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-sm tabular-nums ${classes}`}
     >
       {label}
     </span>

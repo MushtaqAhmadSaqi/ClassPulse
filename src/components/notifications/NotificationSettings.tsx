@@ -70,7 +70,7 @@ export function NotificationSettings() {
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-5">
+    <div className="w-full max-w-[800px] mx-auto px-4 md:px-6 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="cp-page-title mb-1.5">Settings</h1>

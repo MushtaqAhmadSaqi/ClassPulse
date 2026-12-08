@@ -20,6 +20,7 @@
   --color-accent-container: var(--cp-accent-container);
   --color-on-primary: var(--cp-on-primary);
   --color-primary-hover: var(--cp-primary-hover);
+  --color-primary-pressed: var(--cp-primary-pressed);
   --color-primary-container: var(--cp-primary-container);
   --color-on-primary-container: var(--cp-on-primary-container);
 
@@ -60,6 +61,7 @@
 
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   --shadow-overlay: var(--cp-shadow-overlay);
 }

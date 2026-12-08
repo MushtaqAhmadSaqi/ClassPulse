@@ -90,11 +90,11 @@ export default async function HomePage({
           </div>
 
           {/* Interactive-style Preview Card Stack (aligned with Phase 1 DeadlineCard) */}
-          <div className="md:col-span-5 flex flex-col gap-2.5">
+          <div className="md:col-span-5 cp-welcome-tile cp-welcome-reveal rounded-lg p-3.5 sm:p-4 flex flex-col gap-2.5">
             <div className="bg-surface border border-outline border-l-[3px] border-l-primary rounded-md p-4 flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-sm bg-primary-container text-primary border border-primary/25 text-label-sm">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary border border-primary/25 text-label-sm">
                     Next up
                   </span>
                   <span className="text-label-md text-on-surface-muted truncate">
@@ -103,7 +103,7 @@ export default async function HomePage({
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Quiz
                   </span>
-                  <span className="px-2 py-0.5 rounded-sm bg-urgency-critical-bg text-urgency-critical-text border border-urgency-critical-border text-label-sm tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-critical-bg text-urgency-critical-text border border-urgency-critical-border text-label-sm tabular-nums">
                     Due in 1h 35m
                   </span>
                 </div>
@@ -128,7 +128,7 @@ export default async function HomePage({
                   <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
                     Lab
                   </span>
-                  <span className="px-2 py-0.5 rounded-sm bg-urgency-soon-bg text-urgency-soon-text border border-urgency-soon-border text-label-sm tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-soon-bg text-urgency-soon-text border border-urgency-soon-border text-label-sm tabular-nums">
                     Due in 19h
                   </span>
                 </div>

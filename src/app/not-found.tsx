@@ -4,13 +4,13 @@ import { Compass } from "lucide-react";
 export default function NotFoundPage() {
   return (
     <div className="min-h-screen bg-surface-canvas flex items-center justify-center p-4">
-      <div className="max-w-sm w-full bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-3">
+      <div className="max-w-[480px] w-full bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-3">
         <div className="w-12 h-12 rounded-full bg-surface-container border border-outline flex items-center justify-center text-on-surface-muted">
           <Compass className="w-6 h-6" aria-hidden="true" />
         </div>
         <h1 className="text-headline-md text-on-surface">Page unavailable</h1>
         <p className="text-body-sm text-on-surface-muted">
-          This link does not exist or belongs to another cohort.
+          This page is unavailable or you do not have access to it.
         </p>
         <Link
           href="/dashboard"

@@ -33,6 +33,7 @@ import { generateInviteCode, normalizeInviteCode } from "@/lib/validation/classe
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 
 const STORAGE_KEY = "classpulse_app_state_v1";
+const INITIAL_SSR_NOW_MS = Date.UTC(2027, 2, 10, 9, 0, 0);
 
 interface PersistedState {
   currentUserId: string;
@@ -49,8 +50,7 @@ interface PersistedState {
   lastSyncedAt: string;
 }
 
-function buildInitialState(): PersistedState {
-  const now = Date.now();
+function buildInitialState(now: number = Date.now()): PersistedState {
   return {
     currentUserId: "user-zainab",
     activeClassId: "class-bscs-5a",
@@ -147,7 +147,9 @@ interface ClassPulseContextValue {
 const ClassPulseContext = createContext<ClassPulseContextValue | null>(null);
 
 export function ClassPulseProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<PersistedState>(() => buildInitialState());
+  const [state, setState] = useState<PersistedState>(() =>
+    buildInitialState(INITIAL_SSR_NOW_MS)
+  );
   const [hydrated, setHydrated] = useState(false);
   const [browserOffline, setBrowserOffline] = useState(false);
   const [simulatedOffline, setSimulatedOffline] = useState(false);
@@ -178,10 +180,14 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
           const parsed = JSON.parse(raw) as PersistedState;
           if (parsed && parsed.classes?.length && parsed.users) {
             setState(parsed);
+          } else {
+            setState(buildInitialState(Date.now()));
           }
+        } else {
+          setState(buildInitialState(Date.now()));
         }
       } catch {
-        // Fall back to fresh seed state
+        setState(buildInitialState(Date.now()));
       } finally {
         setHydrated(true);
       }
@@ -958,7 +964,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
   }, [currentUser.id, pushToast]);
 
   const resetDemoData = useCallback(() => {
-    const fresh = buildInitialState();
+    const fresh = buildInitialState(Date.now());
     setState(fresh);
     setSimulatedOffline(false);
     try {
@@ -1029,7 +1035,7 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-6 right-4 z-40 flex flex-col gap-2 max-w-[340px] w-[calc(100vw-2rem)] pointer-events-none"
+        className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-6 right-4 z-[70] flex flex-col gap-2 max-w-[340px] w-[calc(100vw-2rem)] pointer-events-none"
       >
         {toasts.map((toast) => (
           <div

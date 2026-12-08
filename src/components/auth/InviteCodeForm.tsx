@@ -11,15 +11,30 @@ import { Button } from "@/components/ui/Button";
 
 export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
   const router = useRouter();
-  const { currentUser, classes, joinByInviteCode } = useClassPulse();
+  const {
+    hydrated,
+    currentUser,
+    activeClass,
+    activeMembers,
+    classes,
+    joinByInviteCode,
+  } = useClassPulse();
   const [code, setCode] = useState(() => normalizeInviteCode(initialCode));
   const [error, setError] = useState<string>("");
 
-  const prefilledClass = initialCode
-    ? classes.find(
-        (c) => normalizeInviteCode(c.inviteCode) === normalizeInviteCode(initialCode)
-      )
-    : null;
+  const prefilledClass =
+    hydrated && initialCode
+      ? classes.find(
+          (c) =>
+            c.status === "active" &&
+            normalizeInviteCode(c.inviteCode) === normalizeInviteCode(initialCode)
+        )
+      : null;
+
+  const hasActiveEnrollment =
+    hydrated &&
+    activeClass.status === "active" &&
+    activeMembers.some((member) => member.userId === currentUser.id);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +48,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
   };
 
   return (
-    <div className="w-full max-w-[390px] mx-auto px-4 py-10">
+    <div className="w-full max-w-[480px] mx-auto px-4 py-10">
       <div className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <div className="mb-1 grid size-12 place-items-center rounded-lg bg-accent-container text-accent">
@@ -62,6 +77,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
           <Input
             label="Invite code"
             mono
+            autoComplete="off"
             placeholder="BSCS5A2027"
             value={code}
             onChange={(e) => {
@@ -77,19 +93,21 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
             Join class
           </Button>
 
-          {error && (
+          {(error || hasActiveEnrollment) && (
             <Link
               href="/dashboard"
               className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Return to deadlines
+              {hasActiveEnrollment
+                ? `Return to ${activeClass.name} deadlines`
+                : "Return to deadlines"}
             </Link>
           )}
         </form>
 
         <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">
           <span className="text-body-sm text-on-surface-muted truncate">
-            Signed in as {currentUser.name}
+            {hydrated ? `Signed in as ${currentUser.name}` : "Checking account…"}
           </span>
           <Link
             href="/login"

@@ -14,7 +14,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
-import { useUserRole } from "@/hooks/useUserRole";
 import {
   buildIcsCalendarFile,
   formatDueDatePKT,
@@ -51,7 +50,6 @@ export function DeadlineDetail({
     toggleDeadlineDone,
     pushToast,
   } = useClassPulse();
-  const { canPublish } = useUserRole();
 
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -70,20 +68,25 @@ export function DeadlineDetail({
 
   const deadline = getDeadlineById(deadlineId);
   const cohort = classes.find((item) => item.id === deadline?.classId);
-  const hasMembership = signedIn && allMembers.some((member) =>
-    member.classId === cohort?.id && member.userId === currentUser.id && member.status === "active"
-  );
+  const cohortMember = signedIn
+    ? allMembers.find(
+        (member) =>
+          member.classId === cohort?.id &&
+          member.userId === currentUser.id &&
+          member.status === "active"
+      )
+    : undefined;
 
-  if (!deadline || !cohort || !hasMembership || (cohort.id !== activeClass.id && cohort.status !== "archived")) {
+  if (!deadline || !cohort || !cohortMember || (cohort.id !== activeClass.id && cohort.status !== "archived")) {
     return (
       <div className="p-6 text-center flex flex-col items-center gap-3">
         <h2 className="text-headline-md text-on-surface">Deadline unavailable</h2>
         <p className="text-body-sm text-on-surface-muted max-w-sm">
-          This deadline does not exist or belongs to another cohort.
+          This deadline is unavailable or you do not have access to it.
         </p>
         <Link
           href="/dashboard"
-          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
+          className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg"
         >
           Return to deadlines
         </Link>
@@ -94,7 +97,11 @@ export function DeadlineDetail({
   const isCancelled = deadline.lifecycle === "cancelled";
   const isDone = completedIds.includes(deadline.id);
   const isReadOnly = cohort.status === "archived" || isOffline;
-  const canManage = canPublish && !isReadOnly;
+  const canPublishInCohort =
+    cohortMember.role === "admin" ||
+    cohortMember.role === "cr" ||
+    cohortMember.role === "gr";
+  const canManage = canPublishInCohort && !isReadOnly;
 
   const handleCopyLink = async () => {
     try {
@@ -180,7 +187,7 @@ export function DeadlineDetail({
         {/* Title & Course */}
         <div className="flex flex-col gap-1">
           <h1
-            className={`${isModal ? "text-headline-lg" : "cp-page-title"} [overflow-wrap:anywhere] ${
+            className={`${isModal ? "text-headline-md" : "cp-page-title"} [overflow-wrap:anywhere] ${
               isCancelled || isDone
                 ? "line-through text-on-surface-muted"
                 : "text-on-surface"

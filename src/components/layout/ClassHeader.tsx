@@ -246,11 +246,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="px-2 pt-4 border-t border-outline flex items-center justify-between gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-label-lg text-on-surface truncate">
-              {currentUser.name}
+              {hydrated ? currentUser.name : "Loading…"}
             </span>
             <div className="flex items-center gap-1.5">
               <span className="text-body-sm text-on-surface-muted capitalize">
-                {role === "cr" || role === "gr" ? role.toUpperCase() : role}
+                {hydrated
+                  ? role === "cr" || role === "gr"
+                    ? role.toUpperCase()
+                    : role
+                  : ""}
               </span>
             </div>
           </div>
@@ -410,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setBellOpen(false);
                 }
               }}
-              className="fixed right-4 top-[max(4rem,calc(3.5rem+env(safe-area-inset-top)))] lg:right-8 z-50 w-[min(360px,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)] flex flex-col bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
+              className="fixed right-4 top-[max(4rem,calc(3.5rem+env(safe-area-inset-top)))] lg:right-8 z-40 w-[min(360px,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)] flex flex-col bg-surface border border-outline rounded-lg shadow-[var(--cp-shadow-overlay)] overflow-hidden cp-animate-modal focus:outline-none"
             >
               <div className="bg-surface-container px-4 py-3 border-b border-outline flex items-center justify-between gap-2">
                 <div>
@@ -466,7 +470,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         )}
                         {!item.read && (
                           <span
-                            className="shrink-0 rounded-sm bg-primary-container px-2 py-0.5 text-label-sm text-primary"
+                            className="shrink-0 rounded-full bg-primary-container px-2 py-0.5 text-label-sm text-primary"
                           >Unread</span>
                         )}
                       </div>
@@ -500,7 +504,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Page Content */}
         <main className="flex-1 w-full pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-12">
-          {children}
+          <div key={pathname} className="cp-page-enter">
+            {children}
+          </div>
         </main>
       </div>
 

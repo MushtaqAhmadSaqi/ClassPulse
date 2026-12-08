@@ -22,7 +22,7 @@ export default function InterceptedDeadlineModalPage({
       open
       onClose={handleClose}
       variant="responsive"
-      maxWidthClass="max-w-xl"
+      maxWidthClass="md:max-w-[560px] lg:max-w-[720px]"
       title="Deadline details"
     >
       <DeadlineDetail

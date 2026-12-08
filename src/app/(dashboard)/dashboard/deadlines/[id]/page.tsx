@@ -13,7 +13,7 @@ export default function StandaloneDeadlinePage({
   const { id } = use(params);
 
   return (
-    <div className="cp-page-enter w-full max-w-2xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-4">
+    <div className="w-full max-w-[720px] mx-auto px-4 md:px-6 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline">
         <Link
           href="/dashboard"

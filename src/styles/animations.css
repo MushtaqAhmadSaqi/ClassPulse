@@ -46,12 +46,49 @@
   animation: cp-fade-in 140ms ease-out both;
 }
 
+@keyframes cp-welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cp-welcome-reveal {
+  animation: cp-welcome-rise 180ms var(--cp-ease-enter) 1 both;
+}
+
+@keyframes cp-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.cp-skeleton-pulse {
+  animation: cp-skeleton-pulse 1200ms ease-in-out 300ms 2 both;
+}
+
+.cp-button-press {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: var(--cp-duration-state), var(--cp-duration-state), var(--cp-duration-state), 80ms;
+  transition-timing-function: ease-out;
+}
+
 .cp-button-press:not(:disabled):active {
   transform: translateY(1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cp-page-enter,
+  .cp-welcome-reveal,
+  .cp-skeleton-pulse,
   .cp-animate-fade,
   .cp-animate-sheet,
   .cp-animate-modal {

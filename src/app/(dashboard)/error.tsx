@@ -12,7 +12,7 @@ export default function DashboardError({
   reset: () => void;
 }) {
   return (
-    <div className="max-w-lg mx-auto px-4 py-12">
+    <div className="max-w-[480px] mx-auto px-4 py-12">
       <StatusMessage
         icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
         tone="danger"

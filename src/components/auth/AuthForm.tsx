@@ -21,6 +21,16 @@ export type AuthMode =
   | "verify"
   | "reset";
 
+function maskEmail(raw: string): string {
+  const trimmed = raw.trim();
+  const at = trimmed.indexOf("@");
+  if (at <= 0 || at === trimmed.length - 1) return "your email";
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at + 1);
+  if (local.length <= 2) return `${local[0]}***@${domain}`;
+  return `${local[0]}***${local[local.length - 1]}@${domain}`;
+}
+
 export function AuthForm({
   initialMode,
   nextPath = "/dashboard",
@@ -112,7 +122,7 @@ export function AuthForm({
   };
 
   return (
-    <div className="w-full max-w-[390px] mx-auto flex flex-col gap-5">
+    <div className="w-full max-w-[420px] mx-auto flex flex-col gap-5">
       {/* Wordmark */}
       <Link href="/" className="flex items-center justify-center gap-2.5">
         <img
@@ -210,6 +220,7 @@ export function AuthForm({
             <Input
               label="Email"
               type="email"
+              autoComplete="email"
               placeholder="you@university.edu.pk"
               value={email}
               onChange={(e) => {
@@ -223,6 +234,7 @@ export function AuthForm({
             <Input
               label="Password"
               type="password"
+              autoComplete="current-password"
               placeholder="Enter your password"
               labelAction={
                 <button
@@ -274,6 +286,7 @@ export function AuthForm({
           <form onSubmit={handleSignup} className="flex flex-col gap-3">
             <Input
               label="Full name"
+              autoComplete="name"
               placeholder="e.g., Zainab Tariq"
               value={name}
               onChange={(e) => {
@@ -286,6 +299,7 @@ export function AuthForm({
             <Input
               label="Email"
               type="email"
+              autoComplete="email"
               placeholder="you@university.edu.pk"
               value={email}
               onChange={(e) => {
@@ -298,6 +312,7 @@ export function AuthForm({
             <Input
               label="Password"
               type="password"
+              autoComplete="new-password"
               placeholder="At least 8 characters"
               value={password}
               onChange={(e) => {
@@ -348,6 +363,8 @@ export function AuthForm({
             <Input
               label="Email"
               type="email"
+              autoComplete="email"
+              placeholder="you@university.edu.pk"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -388,8 +405,8 @@ export function AuthForm({
           <div className="flex flex-col gap-1">
             <h1 className="cp-page-title">Check your email</h1>
             <p className="text-body-sm text-on-surface-muted">
-              We sent a confirmation link to <strong>{email}</strong>. Open the
-              link to verify your account and join your class.
+              We sent a confirmation link to <strong>{maskEmail(email)}</strong>.
+              Open the link to verify your account and join your class.
             </p>
           </div>
           <div className="flex flex-col gap-2 w-full">
@@ -401,12 +418,19 @@ export function AuthForm({
               onClick={() =>
                 pushToast({
                   title: "Verification email resent",
-                  description: email,
+                  description: maskEmail(email),
                 })
               }
             >
               Resend verification email
             </Button>
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className="min-h-[44px] px-3 rounded-sm text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Use a different email
+            </button>
           </div>
         </section>
       )}
@@ -418,13 +442,15 @@ export function AuthForm({
               Set new password
             </h1>
             <p className="text-body-sm text-on-surface-muted">
-              Choose a new password for {email}.
+              Choose a new password for {maskEmail(email)}.
             </p>
           </div>
           <form onSubmit={handleReset} className="flex flex-col gap-3">
             <Input
               label="New password"
               type="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               error={errors.password}
@@ -433,6 +459,8 @@ export function AuthForm({
             <Input
               label="Confirm password"
               type="password"
+              autoComplete="new-password"
+              placeholder="Re-enter new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               error={errors.confirmPassword}
@@ -442,6 +470,22 @@ export function AuthForm({
               Save new password
             </Button>
           </form>
+          <div className="flex items-center justify-between text-label-md">
+            <button
+              type="button"
+              onClick={() => setMode("forgot")}
+              className="min-h-[44px] px-1.5 -ml-1.5 inline-flex items-center rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Request new link
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="min-h-[44px] px-1.5 -mr-1.5 inline-flex items-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Back to sign in
+            </button>
+          </div>
         </section>
       )}
     </div>
