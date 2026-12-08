@@ -15,9 +15,12 @@ export async function PATCH(
   { params }: { params: Promise<{ classId: string }> }
 ) {
   const { classId } = await params;
-  const body = (await request.json().catch(() => ({}))) as {
+  const body = (await request.json().catch(() => null)) as {
     action?: "rotate_invite" | "archive" | "restore";
   };
+  if (!body || !["rotate_invite", "archive", "restore"].includes(body.action ?? "")) {
+    return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
+  }
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json({

@@ -34,10 +34,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const created = await createCohortClass({
-    ...parsed.data,
-    ownerId: user.id,
-  });
+  try {
+    const created = await createCohortClass({
+      ...parsed.data,
+      ownerId: user.id,
+    });
 
-  return NextResponse.json({ cohort: created }, { status: 201 });
+    return NextResponse.json({ cohort: created }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not create class" }, { status: 403 });
+  }
 }

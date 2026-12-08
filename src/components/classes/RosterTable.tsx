@@ -42,9 +42,9 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
     });
   }, [activeMembers, query, roleFilter, isAdminView]);
 
-  const handleConfirmRemove = () => {
+  const handleConfirmRemove = async () => {
     if (!memberToRemove) return;
-    const res = removeMember(activeClass.id, memberToRemove.userId);
+    const res = await removeMember(activeClass.id, memberToRemove.userId);
     if (!res.ok && res.error) {
       pushToast({
         title: "Cannot remove member",
@@ -55,13 +55,14 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
     setMemberToRemove(null);
   };
 
-  const handleConfirmRoleChange = () => {
+  const handleConfirmRoleChange = async () => {
     if (!pendingRoleChange) return;
-    updateMemberRole(
+    const result = await updateMemberRole(
       activeClass.id,
       pendingRoleChange.member.userId,
       pendingRoleChange.nextRole
     );
+    if (result === false) return;
     setPendingRoleChange(null);
   };
 
@@ -148,6 +149,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                     {isAdminView ? (
                       <select
                         aria-label={`Role for ${member.name}`}
+                        disabled={activeClass.status === "archived"}
                         value={member.role}
                         onChange={(e) => {
                           const nextRole = e.target.value as UserRole;
@@ -171,6 +173,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                       <button
                         type="button"
                         onClick={() => setMemberToRemove(member)}
+                        disabled={activeClass.status === "archived"}
                         className="min-h-[44px] px-3.5 py-1.5 rounded-sm text-status-cancelled-text hover:bg-status-cancelled-bg border border-transparent hover:border-status-cancelled-border text-label-md inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <UserMinus className="w-4 h-4" aria-hidden="true" />
@@ -214,6 +217,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   <select
                     aria-label={`Role for ${member.name}`}
+                    disabled={activeClass.status === "archived"}
                     value={member.role}
                     onChange={(e) => {
                       const nextRole = e.target.value as UserRole;
@@ -231,6 +235,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                   <Button
                     variant="danger"
                     onClick={() => setMemberToRemove(member)}
+                    disabled={activeClass.status === "archived"}
                   >
                     Remove
                   </Button>

@@ -84,7 +84,7 @@ function AddDeadlineModalContent({
     );
   }, [editingDeadline, combinedIso]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitError("");
@@ -110,7 +110,7 @@ function AddDeadlineModalContent({
     setIsSubmitting(true);
     try {
       if (editingDeadline) {
-        const updated = updateDeadline(editingDeadline.id, {
+        const updated = await updateDeadline(editingDeadline.id, {
           title: result.data.title,
           course: result.data.course,
           category: result.data.category,
@@ -122,7 +122,7 @@ function AddDeadlineModalContent({
         if (updated) onClose();
         else setSubmitError("This deadline could not be saved. Check that it is still available.");
       } else {
-        const created = createDeadline({
+        const created = await createDeadline({
           title: result.data.title,
           course: result.data.course,
           category: result.data.category,

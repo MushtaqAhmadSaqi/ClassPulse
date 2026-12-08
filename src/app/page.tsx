@@ -76,16 +76,16 @@ export default async function HomePage({
                 href="/dashboard"
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
               >
-                <span>Open BSCS-5A feed</span>
+                <span>Open your class feed</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
 
-              <Link
+              {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <Link
                 href="/join?code=BSCS5A2027"
                 className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-sm border border-outline-control bg-surface text-on-surface hover:bg-surface-container text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Try invite code <span className="ml-1.5 font-mono text-primary">BSCS5A2027</span>
-              </Link>
+              </Link>}
             </div>
           </div>
 

@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AuthForm } from "@/components/auth/AuthForm";
+
+const mocks = vi.hoisted(() => ({
+  signInWithPassword: vi.fn(), signUp: vi.fn(), resetPasswordForEmail: vi.fn(), updateUser: vi.fn(), signInWithOAuth: vi.fn(), resend: vi.fn(),
+  signInWithEmail: vi.fn(), signUpAccount: vi.fn(), switchPersona: vi.fn(), pushToast: vi.fn(), push: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/lib/supabaseBrowser", () => ({ getSupabaseBrowserClient: () => ({ auth: mocks }) }));
+vi.mock("@/context/ClassPulseContext", () => ({ useClassPulse: () => mocks }));
+beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("NEXT_PUBLIC_DEMO_MODE", "false"); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+function fillLogin() {
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "existing@test.invalid" } });
+  fireEvent.change(screen.getByLabelText("Password", { exact: true }), { target: { value: "incorrect-password" } });
+}
+
+describe("production authentication UI", () => {
+  it("checks the password with Supabase and rejects invalid credentials", async () => {
+    mocks.signInWithPassword.mockResolvedValue({ error: new Error("Invalid login credentials") });
+    render(<AuthForm initialMode="login" />);
+    fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("alert");
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({ email: "existing@test.invalid", password: "incorrect-password" });
+    expect(screen.getByRole("alert").textContent).toContain("Invalid login credentials");
+    expect(mocks.signInWithEmail).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.pushToast).not.toHaveBeenCalled();
+  });
+  it("reports connection failures without granting a preview identity", async () => {
+    mocks.signInWithPassword.mockRejectedValue(new Error("Connection unavailable"));
+    render(<AuthForm initialMode="login" />); fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Connection unavailable");
+    expect(mocks.switchPersona).not.toHaveBeenCalled();
+  });
+  it("starts Google OAuth instead of signing in as a seeded student", async () => {
+    mocks.signInWithOAuth.mockResolvedValue({ data: {}, error: new Error("Provider unavailable") });
+    render(<AuthForm initialMode="login" nextPath="/join?code=TESTCLASS1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await screen.findByRole("alert");
+    expect(mocks.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider: "google", options: { redirectTo: "http://localhost:3000/auth/callback?next=%2Fjoin%3Fcode%3DTESTCLASS1" } }));
+    expect(mocks.switchPersona).not.toHaveBeenCalled();
+  });
+  it("requests a recovery email and only then shows success", async () => {
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
+    render(<AuthForm initialMode="forgot" />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "existing@test.invalid" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+    await screen.findByRole("status");
+    expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith("existing@test.invalid", expect.objectContaining({ redirectTo: expect.stringContaining("/auth/callback?next=/reset-password") }));
+    expect(screen.queryByText("Enter new password →")).toBeNull();
+  });
+  it("does not claim a recovery email was sent after provider failure", async () => {
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: new Error("Email unavailable") });
+    render(<AuthForm initialMode="forgot" />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "existing@test.invalid" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+    await screen.findByRole("alert"); expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("rejects a password update when the recovery session is invalid", async () => {
+    mocks.updateUser.mockResolvedValue({ error: new Error("Auth session missing") });
+    render(<AuthForm initialMode="reset" />);
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "strong-password" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "strong-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save new password" }));
+    await screen.findByRole("alert"); expect(mocks.pushToast).not.toHaveBeenCalled(); expect(mocks.push).not.toHaveBeenCalled();
+  });
+  it("disables repeat submissions while sign in is pending", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.signInWithPassword.mockReturnValue(new Promise(r => { resolve = r; }));
+    render(<AuthForm initialMode="login" />); fillLogin();
+    const button = screen.getByRole("button", { name: "Sign in" });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(mocks.signInWithPassword).toHaveBeenCalledTimes(1);
+    resolve({ error: new Error("Invalid login credentials") });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Invalid login credentials"));
+  });
+});

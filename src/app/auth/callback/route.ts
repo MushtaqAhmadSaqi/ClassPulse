@@ -16,5 +16,5 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=oauth_failed", url.origin));
   }
 
-  return NextResponse.redirect(new URL(next, url.origin));
+  return NextResponse.redirect(new URL("/login?error=oauth_failed", url.origin));
 }

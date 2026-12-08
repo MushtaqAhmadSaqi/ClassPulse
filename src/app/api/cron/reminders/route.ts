@@ -6,19 +6,20 @@ export async function POST(request: Request) {
   const authHeader = request.headers.get("authorization") ?? "";
   const secret = process.env.CRON_SECRET;
 
-  if (secret && authHeader !== `Bearer ${secret}`) {
+  if (!secret || authHeader !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const worker = createSupabaseWorkerClient();
   if (!worker) {
-    return NextResponse.json({ scanned: 0, queued: 0, mode: "local" });
+    return NextResponse.json({ error: "Reminder worker is not configured" }, { status: 503 });
   }
 
-  const { data: activeAssignments } = await worker
+  const { data: activeAssignments, error } = await worker
     .from("assignments")
-    .select("id, class_id, due_at, scheduling_revision, lifecycle")
-    .eq("lifecycle", "active");
+    .select("id, class_id, due_at, scheduling_revision, lifecycle, classes!inner(status)")
+    .eq("lifecycle", "active").eq("classes.status", "active");
+  if (error) return NextResponse.json({ error: "Could not scan deadlines" }, { status: 503 });
 
   const mapped = (activeAssignments ?? []).map((a) => ({
     id: a.id,
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const dueJobs = scanDueReminderJobs(mapped, Date.now(), 15);
 
   if (dueJobs.length > 0) {
-    await worker.from("notification_jobs").upsert(
+    const { error: queueError } = await worker.from("notification_jobs").upsert(
       dueJobs.map((j) => ({
         assignment_id: j.assignmentId,
         class_id: j.classId,
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
       })),
       { onConflict: "dedupe_key", ignoreDuplicates: true }
     );
+    if (queueError) return NextResponse.json({ error: "Could not queue reminders" }, { status: 503 });
   }
 
   return NextResponse.json({

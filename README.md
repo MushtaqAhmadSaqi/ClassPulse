@@ -2,9 +2,9 @@
 
 ClassPulse is a calm, mobile-first Progressive Web App (PWA) for university cohorts. Class representatives (CRs/GRs) publish each academic deadline once, and students get one dependable feed for upcoming, past, and completed work—complete with live urgency badges, safe Markdown instructions, private completion tracking, opt-in Web Push / email digest reminders, iOS Home Screen installation guidance, and offline snapshots.
 
-## Quick Start (Zero-Config Interactive Mode)
+## Local demo preview
 
-ClassPulse runs out of the box with a seeded **BSCS-5A · Spring 2027** cohort and an archived **BSCS-4B · Fall 2026** cohort persisted in your browser (`localStorage` + IndexedDB):
+Set `NEXT_PUBLIC_DEMO_MODE=true` in your local environment to preview the seeded **BSCS-5A · Spring 2027** and archived **BSCS-4B · Fall 2026** cohorts. This mode stores changes in this browser only and is intended for interface testing. Leave demo mode disabled for a shared live class.
 
 ```bash
 npm install
@@ -29,5 +29,8 @@ npm run build
 ## Production Supabase Setup
 
 1. Copy `.env.example` to `.env.local` and fill in your Supabase URL, anon key, service role key, VAPID keys, and cron secrets.
-2. Apply the SQL migrations in `supabase/migrations/0001_core_schema.sql` through `0004_scheduler.sql`.
-3. Optionally seed initial cohorts using `supabase/seed.sql`.
+2. Apply the SQL migrations in `supabase/migrations/0001_core_schema.sql` through `0005_live_access.sql`. Existing installations need `0005_live_access.sql` as well: it fixes table grants, recursive role policies, enrollment, profile creation, and admin protection.
+3. Use existing Supabase accounts for testing. The browser's seeded preview personas are not real Supabase accounts.
+4. Configure the live URL, auth redirect allowlist, and server secrets as described in [deployment instructions](docs/deployment.md).
+
+Live authentication and class data use Supabase. Failed or unavailable authentication never falls back to a demo account. See [the testing report](docs/testing-report.md) for the live findings and verification limits.

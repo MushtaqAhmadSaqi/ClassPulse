@@ -10,6 +10,7 @@ import {
   canAdministerClass,
   canPublishDeadlines,
   requireActiveMembership,
+  isMembershipClassActive,
 } from "@/lib/server/authorization";
 
 export async function GET(
@@ -87,8 +88,12 @@ export async function PATCH(
   }
 
   const membership = await requireActiveMembership(existing.class_id, user.id);
-  if (!membership || !canPublishDeadlines(membership.role)) {
+  if (!membership || !canPublishDeadlines(membership.role) || !isMembershipClassActive(membership)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (existing.lifecycle === "cancelled") {
+    return NextResponse.json({ error: "Cancelled deadlines are read-only." }, { status: 409 });
   }
 
   if (isCancelAction) {
@@ -123,7 +128,8 @@ export async function PATCH(
       due_at: validation.data.dueAt,
       instructions: validation.data.instructions,
       portal_url: validation.data.portalUrl || null,
-      scheduling_revision: existing.scheduling_revision + 1,
+      scheduling_revision: new Date(existing.due_at).getTime() === new Date(validation.data.dueAt).getTime()
+        ? existing.scheduling_revision : existing.scheduling_revision + 1,
     })
     .eq("id", id)
     .select()
@@ -171,6 +177,7 @@ export async function DELETE(
     );
   }
 
-  await supabase!.from("assignments").delete().eq("id", id);
+  const { error } = await supabase!.from("assignments").delete().eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ purged: true, id });
 }

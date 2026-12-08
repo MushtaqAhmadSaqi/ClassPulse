@@ -2,14 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/server/supabaseServer";
+import { loginSchema, signupSchema, forgotPasswordSchema } from "@/lib/validation/auth";
 
 export async function signInAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const parsed = loginSchema.safeParse({ email, password });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createSupabaseServerClient();
 
   if (!supabase) {
-    redirect("/dashboard");
+    return { error: "Sign in is not configured." };
   }
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -23,10 +26,12 @@ export async function signUpAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const parsed = signupSchema.safeParse({ name, email, password });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createSupabaseServerClient();
 
   if (!supabase) {
-    redirect("/verify-email");
+    return { error: "Sign up is not configured." };
   }
 
   const { error } = await supabase.auth.signUp({
@@ -42,11 +47,14 @@ export async function signUpAction(formData: FormData) {
 
 export async function forgotPasswordAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
+  if (!forgotPasswordSchema.safeParse({ email }).success) return { error: "Enter a valid email." };
   const supabase = await createSupabaseServerClient();
+  if (!supabase) return { error: "Password recovery is not configured." };
   if (supabase && email) {
-    await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/auth/confirm?next=/reset-password`,
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`,
     });
+    if (error) return { error: error.message };
   }
   return {
     message:

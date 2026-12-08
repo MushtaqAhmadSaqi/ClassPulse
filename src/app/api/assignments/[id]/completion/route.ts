@@ -5,6 +5,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
+import { requireActiveMembership, isMembershipClassActive } from "@/lib/server/authorization";
 
 const bodySchema = z.object({ isDone: z.boolean() });
 
@@ -33,6 +34,12 @@ export async function PUT(
   }
 
   const supabase = await createSupabaseServerClient();
+  const { data: assignment } = await supabase!.from("assignments").select("class_id, lifecycle").eq("id", id).maybeSingle();
+  if (!assignment) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const membership = await requireActiveMembership(assignment.class_id, user.id);
+  if (!membership || !isMembershipClassActive(membership) || assignment.lifecycle !== "active") {
+    return NextResponse.json({ error: "This deadline is read-only or unavailable." }, { status: 403 });
+  }
   const { error } = await supabase!.from("user_task_status").upsert(
     {
       user_id: user.id,

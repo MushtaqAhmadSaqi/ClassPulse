@@ -112,8 +112,8 @@ export function ClassActions() {
           <div className="flex flex-col gap-2">
             <Button
               variant="danger"
-              onClick={() => {
-                if (deadlineToPurge) purgeDeadline(deadlineToPurge.id);
+              onClick={async () => {
+                if (deadlineToPurge && await purgeDeadline(deadlineToPurge.id) === false) return;
                 setDeadlineToPurge(null);
               }}
             >
@@ -147,8 +147,8 @@ export function ClassActions() {
           <div className="flex flex-col gap-2">
             <Button
               variant={isArchived ? "primary" : "danger"}
-              onClick={() => {
-                toggleArchiveClass(activeClass.id);
+              onClick={async () => {
+                if (await toggleArchiveClass(activeClass.id) === false) return;
                 setConfirmArchiveOpen(false);
               }}
             >

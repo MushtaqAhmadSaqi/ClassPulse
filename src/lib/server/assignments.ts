@@ -36,6 +36,7 @@ export async function publishAssignment(
       portal_url: values.portalUrl || null,
       lifecycle: "active",
       scheduling_revision: 1,
+      notify_on_create: values.notifyImmediately,
     })
     .select()
     .single();

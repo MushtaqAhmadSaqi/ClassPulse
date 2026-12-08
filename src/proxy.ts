@@ -6,6 +6,9 @@ export async function proxy(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
+    if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true" && request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "The class database is not configured." }, { status: 503 });
+    }
     return NextResponse.next();
   }
 
@@ -34,7 +37,15 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const protectedRoute = /^\/(dashboard|admin|settings|join)(\/|$)/.test(request.nextUrl.pathname);
+  if (!user && protectedRoute && process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    const redirect = NextResponse.redirect(loginUrl);
+    response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+    return redirect;
+  }
   return response;
 }
 

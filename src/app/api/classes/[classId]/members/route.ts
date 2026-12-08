@@ -41,21 +41,17 @@ export async function GET(
   }
 
   const supabase = await createSupabaseServerClient();
-  const isAdmin = canAdministerClass(membership.role);
-  const { data } = await supabase!
-    .from("class_members")
-    .select("id, user_id, role, joined_at, users(display_name, email)")
-    .eq("class_id", classId)
-    .eq("status", "active");
+  const { data, error } = await supabase!.rpc("class_roster", { target_class: classId });
+  if (error) return NextResponse.json({ error: "Could not load roster" }, { status: 503 });
 
-  const sanitized = (data ?? []).map((row) => ({
+  const sanitized = (data ?? []).map((row: { id: string; user_id: string; role: string; joined_at: string; display_name: string; email?: string }) => ({
     id: row.id,
     userId: row.user_id,
     role: row.role,
     joinedAt: row.joined_at,
-    name: (row.users as { display_name?: string } | null)?.display_name ?? "Member",
-    ...(isAdmin
-      ? { email: (row.users as { email?: string } | null)?.email }
+    name: row.display_name,
+    ...(canAdministerClass(membership.role)
+      ? { email: row.email }
       : {}),
   }));
 

@@ -24,28 +24,12 @@ export async function createCohortClass(input: {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
 
-  const inviteCode = generateInviteCode(input.name);
-  const { data, error } = await supabase
-    .from("classes")
-    .insert({
-      name: input.name.trim().toUpperCase(),
-      department: input.department.trim(),
-      semester: input.semester.trim(),
-      invite_code: inviteCode,
-      owner_id: input.ownerId,
-      status: "active",
-    })
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc("create_cohort", {
+    class_name: input.name, class_department: input.department,
+    class_semester: input.semester, class_invite: generateInviteCode(input.name),
+  });
 
   if (error || !data) throw new Error(error?.message ?? "Failed to create class");
-
-  await supabase.from("class_members").insert({
-    class_id: data.id,
-    user_id: input.ownerId,
-    role: "admin",
-    status: "active",
-  });
 
   return data;
 }

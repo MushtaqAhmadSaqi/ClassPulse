@@ -92,8 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAdminActive = pathname === "/admin";
 
   const handleSignOut = async () => {
-    await signOut();
-    router.push("/login");
+    try { await signOut(); router.push("/login"); } catch { /* Provider displays the error. */ }
   };
 
   const roleTag =
@@ -102,6 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (needsSignIn) {
     return <main className="mx-auto max-w-xl p-6" role="status">Opening sign in…</main>;
   }
+  if (!hydrated) return <main className="mx-auto max-w-xl p-6" role="status">Loading your class…</main>;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-canvas text-on-surface">

@@ -92,6 +92,7 @@ export interface Database {
       };
       assignments: {
         Row: {
+          notify_on_create: boolean;
           id: string;
           class_id: string;
           author_id: string;
@@ -109,6 +110,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          notify_on_create?: boolean;
           id?: string;
           class_id: string;
           author_id: string;

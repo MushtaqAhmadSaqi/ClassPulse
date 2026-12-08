@@ -34,11 +34,9 @@ export async function PATCH(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase!
-    .from("class_members")
-    .update({ role: parsed.data.role })
-    .eq("class_id", classId)
-    .eq("user_id", userId);
+  const { error } = await supabase!.rpc("manage_cohort_member", {
+    target_class: classId, target_user: userId, next_role: parsed.data.role, remove_member: false,
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ classId, userId, role: parsed.data.role });
@@ -63,11 +61,9 @@ export async function DELETE(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase!
-    .from("class_members")
-    .update({ status: "removed" })
-    .eq("class_id", classId)
-    .eq("user_id", userId);
+  const { error } = await supabase!.rpc("manage_cohort_member", {
+    target_class: classId, target_user: userId, remove_member: true,
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ removed: true, classId, userId });

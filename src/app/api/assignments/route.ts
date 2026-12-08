@@ -4,7 +4,7 @@ import { createSeedDeadlines } from "@/lib/seedData";
 import { isSupabaseConfigured } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import { listClassAssignments, publishAssignment } from "@/lib/server/assignments";
-import { canPublishDeadlines, requireActiveMembership } from "@/lib/server/authorization";
+import { canPublishDeadlines, requireActiveMembership, isMembershipClassActive } from "@/lib/server/authorization";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
 
   const classId = String((body as Record<string, unknown>).classId ?? "");
   const membership = await requireActiveMembership(classId, user.id);
-  if (!membership || !canPublishDeadlines(membership.role)) {
+  if (!membership || !canPublishDeadlines(membership.role) || !isMembershipClassActive(membership)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

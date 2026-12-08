@@ -112,9 +112,9 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
           <div className="flex flex-col gap-2">
             <Button
               variant="danger"
-              onClick={() => {
-                rotateInviteCode(activeClass.id);
-                setConfirmRotateOpen(false);
+              onClick={async () => {
+                try { await rotateInviteCode(activeClass.id); setConfirmRotateOpen(false); }
+                catch (error) { pushToast({ title: "Could not rotate invite code", description: error instanceof Error ? error.message : "Please try again.", variant: "error" }); }
               }}
             >
               Rotate invite code

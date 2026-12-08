@@ -31,6 +31,7 @@ import {
 } from "@/lib/seedData";
 import { generateInviteCode, normalizeInviteCode } from "@/lib/validation/classes";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
+import { ProductionClassPulseProvider } from "@/context/ProductionClassPulseProvider";
 
 const STORAGE_KEY = "classpulse_app_state_v1";
 const INITIAL_SSR_NOW_MS = Date.UTC(2027, 2, 10, 9, 0, 0);
@@ -88,7 +89,7 @@ export interface CreateClassPayload {
   semester: string;
 }
 
-interface ClassPulseContextValue {
+export interface ClassPulseContextValue {
   hydrated: boolean;
   signedIn: boolean;
   currentUser: UserProfile;
@@ -119,23 +120,23 @@ interface ClassPulseContextValue {
   switchCohort: (classId: string) => void;
   joinByInviteCode: (
     rawCode: string
-  ) => { ok: true; cohort: CohortClass } | { ok: false; error: string };
-  createClass: (payload: CreateClassPayload) => CohortClass;
-  rotateInviteCode: (classId: string) => string;
-  updateMemberRole: (classId: string, userId: string, role: UserRole) => void;
-  removeMember: (classId: string, userId: string) => { ok: boolean; error?: string };
-  toggleArchiveClass: (classId: string) => void;
+  ) => { ok: true; cohort: CohortClass } | { ok: false; error: string } | Promise<{ ok: true; cohort: CohortClass } | { ok: false; error: string }>;
+  createClass: (payload: CreateClassPayload) => CohortClass | Promise<CohortClass>;
+  rotateInviteCode: (classId: string) => string | Promise<string>;
+  updateMemberRole: (classId: string, userId: string, role: UserRole) => void | boolean | Promise<boolean>;
+  removeMember: (classId: string, userId: string) => { ok: boolean; error?: string } | Promise<{ ok: boolean; error?: string }>;
+  toggleArchiveClass: (classId: string) => void | Promise<boolean>;
 
   getDeadlineById: (id: string) => Deadline | undefined;
   toggleDeadlineDone: (id: string, silent?: boolean) => void;
-  createDeadline: (payload: CreateDeadlinePayload) => Deadline;
-  updateDeadline: (id: string, payload: CreateDeadlinePayload) => Deadline | null;
-  cancelDeadline: (id: string) => void;
-  purgeDeadline: (id: string) => void;
+  createDeadline: (payload: CreateDeadlinePayload) => Deadline | Promise<Deadline>;
+  updateDeadline: (id: string, payload: CreateDeadlinePayload) => Deadline | null | Promise<Deadline | null>;
+  cancelDeadline: (id: string) => void | Promise<boolean>;
+  purgeDeadline: (id: string) => void | Promise<boolean>;
 
   setPushStatus: (status: PushStatus) => void;
   requestBrowserPushPermission: () => Promise<PushStatus>;
-  sendTestNotification: () => void;
+  sendTestNotification: () => void | Promise<boolean>;
   updatePreferences: (patch: Partial<NotificationPreferences>) => void;
   markAllAlertsRead: () => void;
   markAlertRead: (id: string) => void;
@@ -144,9 +145,15 @@ interface ClassPulseContextValue {
   resetDemoData: () => void;
 }
 
-const ClassPulseContext = createContext<ClassPulseContextValue | null>(null);
+export const ClassPulseContext = createContext<ClassPulseContextValue | null>(null);
 
 export function ClassPulseProvider({ children }: { children: React.ReactNode }) {
+  return process.env.NEXT_PUBLIC_DEMO_MODE === "true"
+    ? <DemoClassPulseProvider>{children}</DemoClassPulseProvider>
+    : <ProductionClassPulseProvider>{children}</ProductionClassPulseProvider>;
+}
+
+function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(() =>
     buildInitialState(INITIAL_SSR_NOW_MS)
   );
@@ -263,11 +270,8 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
   const currentRole = useMemo<UserRole>(() => {
     const member = activeMembers.find((m) => m.userId === currentUser.id);
     if (member) return member.role;
-    const anyMember = state.members.find(
-      (m) => m.userId === currentUser.id && m.status === "active"
-    );
-    return anyMember?.role ?? "student";
-  }, [activeMembers, state.members, currentUser.id]);
+    return "student";
+  }, [activeMembers, currentUser.id]);
 
   const activeClassDeadlines = useMemo<Deadline[]>(() => {
     return state.deadlines
@@ -550,15 +554,20 @@ export function ClassPulseProvider({ children }: { children: React.ReactNode }) 
 
   const updateMemberRole = useCallback(
     (classId: string, userId: string, role: UserRole) => {
+      const target = state.members.find(
+        (m) => m.classId === classId && m.userId === userId && m.status === "active"
+      );
+      const adminCount = state.members.filter(m => m.classId === classId && m.role === "admin" && m.status === "active").length;
+      if (target?.role === "admin" && role !== "admin" && adminCount <= 1) {
+        pushToast({ title: "Cannot change role", description: "Assign another Admin before demoting the sole class Admin.", variant: "error" });
+        return false;
+      }
       setState((prev) => ({
         ...prev,
         members: prev.members.map((m) =>
           m.classId === classId && m.userId === userId ? { ...m, role } : m
         ),
       }));
-      const target = state.members.find(
-        (m) => m.classId === classId && m.userId === userId
-      );
       pushToast({
         title: "Role updated",
         description: `${target?.name ?? "Member"} is now ${role.toUpperCase()}.`,

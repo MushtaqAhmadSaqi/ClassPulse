@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     cohortName?: string;
   };
 
-  const to = (body.to ?? userEmail ?? "").trim();
+  const to = (hasSecretAuth ? body.to ?? "" : userEmail ?? "").trim();
   if (!to) {
     return NextResponse.json(
       { error: "Recipient email address ('to') is required" },

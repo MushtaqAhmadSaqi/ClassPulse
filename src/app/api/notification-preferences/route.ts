@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
+import { mapPreferences } from "@/lib/appState";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -22,7 +23,7 @@ export async function GET() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  return NextResponse.json({ preferences: data ?? DEFAULT_PREFERENCES });
+  return NextResponse.json({ preferences: data ? mapPreferences(data) : DEFAULT_PREFERENCES });
 }
 
 export async function PUT(request: Request) {

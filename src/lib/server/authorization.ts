@@ -15,6 +15,11 @@ export function canAdministerClass(role: UserRole): boolean {
   return role === "admin";
 }
 
+export function isMembershipClassActive(membership: { classes: unknown }): boolean {
+  const cohort = Array.isArray(membership.classes) ? membership.classes[0] : membership.classes;
+  return Boolean(cohort && typeof cohort === "object" && "status" in cohort && cohort.status === "active");
+}
+
 export async function requireActiveMembership(classId: string, userId: string) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;

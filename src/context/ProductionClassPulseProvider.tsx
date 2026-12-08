@@ -1,0 +1,207 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ClassPulseContext, type ClassPulseContextValue, type CreateClassPayload, type CreateDeadlinePayload } from "@/context/ClassPulseContext";
+import { type AppState, mapClass, mapDeadline } from "@/lib/appState";
+import { DEFAULT_PREFERENCES } from "@/lib/seedData";
+import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
+import { clearOfflineIdentity, readOfflineIdentity, saveOfflineIdentity } from "@/lib/pwa/offlineSession";
+import type { CohortClass, NotificationActivityItem, PushStatus, ToastMessage, UserProfile } from "@/types";
+
+const NO_CLASS: CohortClass = { id: "", name: "No class joined", department: "", semester: "", inviteCode: "", status: "active", ownerId: "", createdAt: "" };
+const NO_USER: UserProfile = { id: "", name: "", email: "", avatarInitials: "", createdAt: "" };
+
+export async function requestJson(path: string, method = "GET", body?: unknown) {
+  const response = await fetch(path, { method, cache: "no-store", headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error ?? "The request failed. Please try again.");
+  return result;
+}
+
+export function ProductionClassPulseProvider({ children }: { children: React.ReactNode }) {
+  const [data, setData] = useState<AppState | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [activeId, setActiveId] = useState("");
+  const [offline, setOffline] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushStatus>("not-enabled");
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [readAlerts, setReadAlerts] = useState<string[]>([]);
+  const [lastSyncedAt, setLastSyncedAt] = useState("");
+  const generation = useRef(0);
+  const snapshotUser = useRef<string | null>(null);
+  const completionPending = useRef(new Set<string>());
+
+  const pushToast = useCallback((toast: Omit<ToastMessage, "id">) => {
+    const id = crypto.randomUUID();
+    setToasts(prev => [...prev.slice(-2), { ...toast, id }]);
+    window.setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 6000);
+  }, []);
+  const reportError = useCallback((error: unknown) => {
+    pushToast({ title: "Changes were not saved", description: error instanceof Error ? error.message : "Please try again.", variant: "error" });
+  }, [pushToast]);
+
+  const refresh = useCallback(async () => {
+    const requestGeneration = ++generation.current;
+    if (!navigator.onLine) {
+      setOffline(true);
+      const identity = readOfflineIdentity();
+      setData(identity);
+      snapshotUser.current = identity?.user.id ?? null;
+      setHydrated(true);
+      return;
+    }
+    try {
+      const response = await fetch("/api/session", { cache: "no-store" });
+      if (requestGeneration !== generation.current) return;
+      if (response.status === 401) {
+        if (snapshotUser.current) await clearUserOfflineSnapshots(snapshotUser.current);
+        snapshotUser.current = null;
+        clearOfflineIdentity();
+        setData(null);
+        setLoadError("");
+        return;
+      }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to load your class.");
+      if (requestGeneration !== generation.current) return;
+      if (snapshotUser.current && snapshotUser.current !== result.user.id) await clearUserOfflineSnapshots(snapshotUser.current);
+      snapshotUser.current = result.user.id;
+      setData(result);
+      saveOfflineIdentity(result);
+      setLastSyncedAt(new Date().toISOString());
+      setLoadError("");
+    } catch (error) {
+      if (requestGeneration === generation.current) setLoadError(error instanceof Error ? error.message : "Unable to connect. Please retry.");
+    } finally {
+      if (requestGeneration === generation.current) setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Old preview state is never an authentication source in production.
+    try { localStorage.removeItem("classpulse_app_state_v1"); } catch { /* Storage may be disabled. */ }
+    const initial = window.setTimeout(() => void refresh(), 0);
+    const onOnline = () => { setOffline(false); void refresh(); };
+    const onOffline = () => setOffline(true);
+    const onFocus = () => { if (navigator.onLine) void refresh(); };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("focus", onFocus);
+    const timer = window.setInterval(onFocus, 30_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline); window.removeEventListener("focus", onFocus); };
+  }, [refresh]);
+
+  const currentUser = data?.user ?? NO_USER;
+  const classes = data?.classes ?? [];
+  const activeClass = classes.find(c => c.id === activeId) ?? classes.find(c => c.status === "active") ?? classes[0] ?? NO_CLASS;
+  const activeMembers = data?.members.filter(m => m.classId === activeClass.id) ?? [];
+  const currentRole = activeMembers.find(m => m.userId === currentUser.id)?.role ?? "student";
+  const activeClassDeadlines = data?.deadlines.filter(d => d.classId === activeClass.id) ?? [];
+  const completedIds = data?.completedIds ?? [];
+
+  useEffect(() => {
+    if (!data || !activeClass.id || offline || !navigator.onLine) return;
+    void saveOfflineSnapshot({ userId: data.user.id, classId: activeClass.id, className: activeClass.name, semester: activeClass.semester,
+      classStatus: activeClass.status, syncedAt: new Date().toISOString(),
+      deadlines: data.deadlines.filter(d => d.classId === activeClass.id && d.lifecycle === "active").map(({ id, title, course, category, dueAt, lifecycle }) => ({ id, title, course, category, dueAt, lifecycle })),
+      completedIds: data.completedIds });
+  }, [data, activeClass.id, activeClass.name, activeClass.semester, activeClass.status, offline]);
+
+  // Activity is derived from persisted deadlines; it never pretends a push was delivered.
+  const notifications = activeClassDeadlines.map<NotificationActivityItem>(d => ({ id: `${d.id}:${d.updatedAt}`, deadlineId: d.id, classId: d.classId,
+    kind: d.lifecycle === "cancelled" ? "cancelled" : d.schedulingRevision > 1 ? "rescheduled" : "published",
+    title: `${d.lifecycle === "cancelled" ? "Cancelled" : d.schedulingRevision > 1 ? "Rescheduled" : "Published"} · ${d.title}`,
+    body: d.course, createdAt: d.updatedAt, read: readAlerts.includes(`${d.id}:${d.updatedAt}`) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  async function mutate(path: string, method: string, body?: unknown) {
+    const result = await requestJson(path, method, body);
+    await refresh();
+    return result;
+  }
+  function background(path: string, method: string, body?: unknown) {
+    void mutate(path, method, body).catch(reportError);
+  }
+  async function confirmMutation(path: string, method: string, body?: unknown) {
+    try { await mutate(path, method, body); return true; }
+    catch (error) { reportError(error); return false; }
+  }
+  async function saveDeadline(payload: CreateDeadlinePayload, id?: string) {
+    const result = await mutate(id ? `/api/assignments/${id}` : "/api/assignments", id ? "PATCH" : "POST", { ...payload, classId: activeClass.id });
+    pushToast({ title: id ? "Deadline updated" : "Deadline published", variant: "success" });
+    return mapDeadline(result.assignment, data?.members);
+  }
+  const signOut = async () => {
+    const response = await fetch("/auth/signout", { method: "POST" });
+    if (!response.ok) { const error = new Error("Could not sign out. Please retry."); reportError(error); throw error; }
+    generation.current++;
+    if (currentUser.id) await clearUserOfflineSnapshots(currentUser.id);
+    clearOfflineIdentity();
+    setData(null);
+    window.location.assign(new URL("/login", window.location.origin).href);
+  };
+  const toggleDeadlineDone = (id: string, silent = false) => {
+    if (completionPending.current.has(id) || activeClass.status === "archived" || offline) return;
+    const deadline = activeClassDeadlines.find(d => d.id === id && d.lifecycle === "active");
+    if (!deadline) return;
+    const done = !completedIds.includes(id);
+    completionPending.current.add(id);
+    void mutate(`/api/assignments/${id}/completion`, "PUT", { isDone: done }).then(() => {
+      if (!silent) pushToast({ title: done ? "Marked done (Private to you)" : "Marked not done", description: deadline.title });
+    }).catch(reportError).finally(() => completionPending.current.delete(id));
+  };
+  const requestBrowserPushPermission = async (): Promise<PushStatus> => {
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) { setPushStatus("unsupported"); return "unsupported"; }
+    const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!key) { reportError(new Error("Push reminders are not configured yet.")); return "not-enabled"; }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") { const status = permission === "denied" ? "blocked" : "not-enabled"; setPushStatus(status); return status; }
+      const registration = await navigator.serviceWorker.ready;
+      const padded = key.replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(padded + "=".repeat((4 - padded.length % 4) % 4)), c => c.charCodeAt(0));
+      const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+      await requestJson("/api/push/subscribe", "POST", subscription.toJSON());
+      setPushStatus("enabled");
+      return "enabled";
+    } catch (error) { setPushStatus("not-enabled"); reportError(error); return "not-enabled"; }
+  };
+  const value: ClassPulseContextValue = {
+    hydrated, signedIn: Boolean(data), currentUser, currentRole, activeClass, classes, activeMembers,
+    allMembers: data?.members ?? [], deadlines: data?.deadlines ?? [], activeClassDeadlines, completedIds,
+    notifications, unreadCount: notifications.filter(n => !n.read).length, pushStatus, preferences: data?.preferences ?? DEFAULT_PREFERENCES,
+    lastSyncedAt, isOffline: offline, simulatedOffline: false, toasts, pushToast,
+    dismissToast: id => setToasts(prev => prev.filter(t => t.id !== id)),
+    switchPersona: () => { throw new Error("Role preview is available only in demo mode."); },
+    signInWithEmail: () => { throw new Error("Use secure sign in."); },
+    signUpAccount: () => { throw new Error("Use secure sign up."); }, signOut,
+    switchCohort: id => { if (classes.some(c => c.id === id)) setActiveId(id); },
+    joinByInviteCode: async code => {
+      try { const result = await mutate("/api/classes/join", "POST", { code }); const cohort = mapClass(result.cohort); setActiveId(cohort.id); return { ok: true, cohort }; }
+      catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Unable to join class." }; }
+    },
+    createClass: async (payload: CreateClassPayload) => { const result = await mutate("/api/classes", "POST", payload); const cohort = mapClass(result.cohort); setActiveId(cohort.id); return cohort; },
+    rotateInviteCode: async id => { const result = await mutate(`/api/classes/${id}`, "PATCH", { action: "rotate_invite" }); return result.cohort.invite_code; },
+    updateMemberRole: (classId, userId, role) => confirmMutation(`/api/classes/${classId}/members/${userId}`, "PATCH", { role }),
+    removeMember: async (classId, userId) => { try { await mutate(`/api/classes/${classId}/members/${userId}`, "DELETE"); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Unable to remove member." }; } },
+    toggleArchiveClass: id => confirmMutation(`/api/classes/${id}`, "PATCH", { action: classes.find(c => c.id === id)?.status === "archived" ? "restore" : "archive" }),
+    getDeadlineById: id => data?.deadlines.find(d => d.id === id), toggleDeadlineDone,
+    createDeadline: payload => saveDeadline(payload), updateDeadline: (id, payload) => saveDeadline(payload, id),
+    cancelDeadline: id => confirmMutation(`/api/assignments/${id}`, "PATCH", { lifecycle: "cancelled" }),
+    purgeDeadline: id => confirmMutation(`/api/assignments/${id}`, "DELETE"),
+    setPushStatus, requestBrowserPushPermission,
+    sendTestNotification: async () => { try { await requestJson("/api/push/test", "POST"); pushToast({ title: "Test notification sent" }); return true; } catch (error) { reportError(error); return false; } },
+    updatePreferences: patch => background("/api/notification-preferences", "PUT", { ...data?.preferences, ...patch }),
+    markAllAlertsRead: () => setReadAlerts(notifications.map(n => n.id)), markAlertRead: id => setReadAlerts(prev => [...prev, id]),
+    toggleSimulatedOffline: () => {}, clearLocalOfflineCache: async () => { if (currentUser.id) await clearUserOfflineSnapshots(currentUser.id); },
+    resetDemoData: () => {},
+  };
+
+  if (loadError && !data) return <main className="max-w-lg mx-auto p-6 flex flex-col gap-4"><h1 className="cp-page-title">Unable to connect to ClassPulse</h1><p role="alert">{loadError}</p><button className="min-h-[44px] text-primary" onClick={() => void refresh()}>Try again</button><a href="/login">Sign in</a></main>;
+  return <ClassPulseContext.Provider value={value}>{children}
+    {loadError && <div role="alert" className="fixed top-0 inset-x-0 z-[80] bg-surface p-3 border border-outline">Could not refresh class data. Showing the last successful update.</div>}
+    <div aria-live="polite" className="fixed bottom-20 right-4 z-[90] flex flex-col gap-2 max-w-[340px]">
+      {toasts.map(toast => <div key={toast.id} className="bg-surface border border-outline rounded-md p-4 shadow-lg"><p>{toast.title}</p><p className="text-body-sm">{toast.description}</p><button aria-label="Dismiss notification" className="min-h-[44px] text-primary" onClick={() => value.dismissToast(toast.id)}>Dismiss</button></div>)}
+    </div>
+  </ClassPulseContext.Provider>;
+}

@@ -13,6 +13,7 @@ import {
 } from "@/lib/validation/auth";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { getSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 
 export type AuthMode =
   | "login"
@@ -55,9 +56,15 @@ export function AuthForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const finishSignIn = (path: string) => window.location.assign(path);
+  const authError = (error: unknown) => setErrors({ form: error instanceof Error ? error.message : "Unable to connect. Please try again." });
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -68,13 +75,19 @@ export function AuthForm({
       setErrors(next);
       return;
     }
-    signInWithEmail(parsed.data.email);
-    pushToast({ title: "Signed in to ClassPulse", variant: "success" });
-    router.push(nextPath);
+    setBusy(true);
+    setErrors({});
+    try {
+      if (showDemoControls) { signInWithEmail(parsed.data.email); router.push(nextPath); return; }
+      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword(parsed.data);
+      if (error) throw error;
+      finishSignIn(nextPath);
+    } catch (error) { authError(error); } finally { setBusy(false); }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const parsed = signupSchema.safeParse({ name, email, password });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -85,24 +98,45 @@ export function AuthForm({
       setErrors(next);
       return;
     }
-    signUpAccount(parsed.data.name, parsed.data.email);
-    setMode("verify");
+    setBusy(true);
+    setErrors({});
+    try {
+      if (showDemoControls) signUpAccount(parsed.data.name, parsed.data.email);
+      else {
+        const { data, error } = await getSupabaseBrowserClient().auth.signUp({ email: parsed.data.email, password: parsed.data.password,
+          options: { data: { display_name: parsed.data.name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath === "/dashboard" ? "/join" : nextPath)}` } });
+        if (error) throw error;
+        if (data.session) { finishSignIn("/join"); return; }
+      }
+      setVerificationSent(true);
+      setMode("verify");
+    } catch (error) { authError(error); } finally { setBusy(false); }
   };
 
-  const handleForgot = (e: React.FormEvent) => {
+  const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const parsed = forgotPasswordSchema.safeParse({ email });
     if (!parsed.success) {
       setErrors({ email: parsed.error.issues[0]?.message ?? "Invalid email" });
       return;
     }
-    setInfoMessage(
+    setBusy(true);
+    setErrors({});
+    try {
+      if (!showDemoControls) {
+        const { error } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
+        if (error) throw error;
+      }
+      setInfoMessage(
       `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
     );
+    } catch (error) { authError(error); } finally { setBusy(false); }
   };
 
-  const handleReset = (e: React.FormEvent) => {
+  const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const parsed = resetPasswordSchema.safeParse({ password, confirmPassword });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -113,12 +147,20 @@ export function AuthForm({
       setErrors(next);
       return;
     }
-    pushToast({
+    setBusy(true);
+    setErrors({});
+    try {
+      if (!showDemoControls) {
+        const { error } = await getSupabaseBrowserClient().auth.updateUser({ password: parsed.data.password });
+        if (error) throw error;
+      }
+      pushToast({
       title: "Password updated",
       description: "You can now continue to your class feed.",
       variant: "success",
     });
-    router.push("/dashboard");
+      finishSignIn("/dashboard");
+    } catch (error) { authError(error); } finally { setBusy(false); }
   };
 
   return (
@@ -133,6 +175,7 @@ export function AuthForm({
           className="cp-wordmark h-auto w-[200px]"
         />
       </Link>
+      {errors.form && <p role="alert" className="p-3 rounded-md border border-status-cancelled-border text-status-cancelled-text">{errors.form}</p>}
 
       {/* Mode Switcher Pills (demo mode only) */}
       {showDemoControls && (
@@ -183,9 +226,15 @@ export function AuthForm({
 
           <Button
             variant="secondary"
-            onClick={() => {
-              switchPersona("user-zainab");
-              router.push(nextPath);
+            disabled={busy}
+            onClick={async () => {
+              if (showDemoControls) { switchPersona("user-zainab"); router.push(nextPath); return; }
+              setBusy(true);
+              try {
+                const { data, error } = await getSupabaseBrowserClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` } });
+                if (error) throw error;
+                if (data.url) window.location.assign(data.url);
+              } catch (error) { authError(error); } finally { setBusy(false); }
             }}
             className="w-full"
           >
@@ -254,7 +303,7 @@ export function AuthForm({
               required
             />
 
-            <Button type="submit" className="w-full mt-1">
+            <Button type="submit" loading={busy} className="w-full mt-1">
               Sign in
             </Button>
           </form>
@@ -322,7 +371,7 @@ export function AuthForm({
               error={errors.password}
               required
             />
-            <Button type="submit" className="w-full mt-1">
+            <Button type="submit" loading={busy} className="w-full mt-1">
               Create account
             </Button>
           </form>
@@ -373,7 +422,7 @@ export function AuthForm({
               error={errors.email}
               required
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" loading={busy} className="w-full">
               Send reset link
             </Button>
           </form>
@@ -386,13 +435,13 @@ export function AuthForm({
             >
               Back to sign in
             </button>
-            <button
+            {showDemoControls && <button
               type="button"
               onClick={() => setMode("reset")}
               className="min-h-[44px] px-1.5 -mr-1.5 inline-flex items-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Enter new password →
-            </button>
+            </button>}
           </div>
         </section>
       )}
@@ -405,8 +454,8 @@ export function AuthForm({
           <div className="flex flex-col gap-1">
             <h1 className="cp-page-title">Check your email</h1>
             <p className="text-body-sm text-on-surface-muted">
-              We sent a confirmation link to <strong>{maskEmail(email)}</strong>.
-              Open the link to verify your account and join your class.
+              {verificationSent ? <>We sent a confirmation link to <strong>{maskEmail(email)}</strong>. Open the link to verify your account and join your class.</>
+                : <>Open the verification link in your email to confirm your account. If the link has expired, return to sign in or request a new verification email.</>}
             </p>
           </div>
           <div className="flex flex-col gap-2 w-full">
@@ -415,12 +464,18 @@ export function AuthForm({
             </Button>
             <Button
               variant="secondary"
-              onClick={() =>
-                pushToast({
-                  title: "Verification email resent",
-                  description: maskEmail(email),
-                })
-              }
+              disabled={busy || !email}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  if (!showDemoControls) {
+                    const { error } = await getSupabaseBrowserClient().auth.resend({ type: "signup", email,
+                      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/join` } });
+                    if (error) throw error;
+                  }
+                  pushToast({ title: "Verification email resent", description: maskEmail(email) });
+                } catch (error) { authError(error); } finally { setBusy(false); }
+              }}
             >
               Resend verification email
             </Button>
@@ -466,7 +521,7 @@ export function AuthForm({
               error={errors.confirmPassword}
               required
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" loading={busy} className="w-full">
               Save new password
             </Button>
           </form>

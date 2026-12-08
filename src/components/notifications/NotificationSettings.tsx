@@ -51,14 +51,13 @@ export function NotificationSettings() {
   const [iosSheetOpen, setIosSheetOpen] = useState(false);
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const handleSendTest = () => {
-    sendTestNotification();
-    setTestBannerVisible(true);
+  const handleSendTest = async () => {
+    const sent = await sendTestNotification();
+    setTestBannerVisible(sent !== false);
   };
 
   const handleSignOut = async () => {
-    await signOut();
-    router.push("/login");
+    try { await signOut(); router.push("/login"); } catch { /* Provider displays the error. */ }
   };
 
   const statusCopy: Record<PushStatus, string> = {

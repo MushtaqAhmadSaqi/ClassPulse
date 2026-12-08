@@ -6,7 +6,6 @@ import {
   isSupabaseConfigured,
 } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
-import { findClassByInviteCode } from "@/lib/server/classes";
 
 export async function POST(request: Request) {
   const raw = await request.json().catch(() => null);
@@ -41,27 +40,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cohort = await findClassByInviteCode(codeResult.data);
-  if (!cohort) {
-    return NextResponse.json({ error: "Invite code not found" }, { status: 404 });
-  }
-  if (cohort.status === "archived") {
-    return NextResponse.json(
-      { error: "This class is archived" },
-      { status: 409 }
-    );
-  }
-
   const supabase = await createSupabaseServerClient();
-  await supabase!.from("class_members").upsert(
-    {
-      class_id: cohort.id,
-      user_id: user.id,
-      role: "student",
-      status: "active",
-    },
-    { onConflict: "class_id,user_id" }
-  );
-
+  const { data: cohort, error } = await supabase!.rpc("join_cohort", { invite: codeResult.data });
+  if (error) return NextResponse.json({ error: error.message }, { status: 409 });
   return NextResponse.json({ cohort });
 }

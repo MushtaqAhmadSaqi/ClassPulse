@@ -21,7 +21,7 @@ export function ClassForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
@@ -38,12 +38,14 @@ export function ClassForm({
 
     setIsSubmitting(true);
     try {
-      createClass(parsed.data);
+      await createClass(parsed.data);
       setName("");
       setDepartment("");
       setSemester("");
       setErrors({});
       onClose();
+    } catch (error) {
+      setErrors({ form: error instanceof Error ? error.message : "Could not create class." });
     } finally {
       setIsSubmitting(false);
     }
@@ -76,6 +78,7 @@ export function ClassForm({
         onSubmit={handleSubmit}
         className="p-5 flex flex-col gap-4"
       >
+        {errors.form && <p role="alert" className="text-status-cancelled-text">{errors.form}</p>}
         <Input
           label="Class name"
           placeholder="e.g., BSCS-6A"

@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const authHeader = request.headers.get("authorization") ?? "";
   const secret = process.env.DISPATCH_SECRET;
 
-  if (secret && authHeader !== `Bearer ${secret}`) {
+  if (!secret || authHeader !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   const nowIso = new Date().toISOString();
   const { data: pendingJobs, error: fetchError } = await worker
     .from("notification_jobs")
-    .select("id, assignment_id, class_id, event_type, attempts")
+    .select("id, assignment_id, class_id, event_type, attempts, scheduling_revision")
     .eq("status", "pending")
     .lte("scheduled_for", nowIso)
     .limit(25);
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   let skippedCount = 0;
 
   for (const job of jobs) {
-    await worker
+    const { data: claimed, error: claimError } = await worker
       .from("notification_jobs")
       .update({
         status: "claimed",
@@ -81,7 +81,8 @@ export async function POST(request: Request) {
         attempts: (job.attempts ?? 0) + 1,
       })
       .eq("id", job.id)
-      .eq("status", "pending");
+      .eq("status", "pending").select("id").maybeSingle();
+    if (claimError || !claimed) continue;
 
     const eventType = job.event_type as JobEventType;
 
@@ -89,12 +90,12 @@ export async function POST(request: Request) {
       await Promise.all([
         worker
           .from("assignments")
-          .select("id, title, course, due_at, lifecycle")
+          .select("id, title, course, due_at, lifecycle, scheduling_revision")
           .eq("id", job.assignment_id)
           .maybeSingle(),
         worker
           .from("classes")
-          .select("id, name")
+          .select("id, name, status")
           .eq("id", job.class_id)
           .maybeSingle(),
         worker
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
           .eq("status", "active"),
       ]);
 
-    if (!assignment || (assignment.lifecycle === "cancelled" && eventType !== "cancelled")) {
+    if (!assignment || !cohort || cohort.status !== "active" || assignment.scheduling_revision !== job.scheduling_revision || (assignment.lifecycle === "cancelled" && eventType !== "cancelled")) {
       await worker
         .from("notification_jobs")
         .update({
@@ -178,6 +179,7 @@ export async function POST(request: Request) {
             .update({ is_active: false })
             .eq("id", sub.id);
         }
+        if (!result.delivered && result.reason) errors.push(result.reason);
       }
     }
 

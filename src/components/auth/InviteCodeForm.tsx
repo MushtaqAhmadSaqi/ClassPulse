@@ -36,9 +36,13 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
     activeClass.status === "active" &&
     activeMembers.some((member) => member.userId === currentUser.id);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = joinByInviteCode(code);
+    if (busy) return;
+    setBusy(true);
+    const res = await joinByInviteCode(code);
+    setBusy(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -89,7 +93,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
             required
           />
 
-          <Button type="submit" className="w-full">
+          <Button type="submit" loading={busy} className="w-full">
             Join class
           </Button>
 
