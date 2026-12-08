@@ -23,7 +23,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^22.14.0",
     "@types/react": "^19.1.2",
@@ -33,7 +32,6 @@
     "eslint-config-next": "^16.0.0",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.1",
-    "wrangler": "^4.171.1"
+    "vitest": "^3.1.1"
   }
 }

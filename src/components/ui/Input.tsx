@@ -13,7 +13,7 @@ interface BaseFieldProps {
 
 export interface InputProps
   extends BaseFieldProps,
-    React.InputHTMLAttributes<HTMLInputElement> {
+  React.InputHTMLAttributes<HTMLInputElement> {
   mono?: boolean;
   labelAction?: React.ReactNode;
 }
@@ -47,7 +47,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       (error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined);
 
     return (
-      <div className={`flex min-w-0 flex-col gap-1.5 ${containerClassName}`}>
+      <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
         {labelAction ? (
           <div className="flex items-center justify-between gap-2">
             {label && (
@@ -71,13 +71,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={resolvedType}
             aria-invalid={isInvalid}
             aria-describedby={describedBy}
-            className={`w-full min-w-0 min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors ${
-              isInvalid
-                ? "border-status-cancelled-text focus:border-status-cancelled-text"
-                : "border-outline-control focus:border-focus"
-            } ${mono ? "font-mono text-mono-code tracking-wider uppercase" : "text-body-md"} ${
-              isPassword ? "pr-11" : ""
-            } ${className}`}
+            className={`w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${isInvalid
+              ? "border-status-cancelled-text focus:border-status-cancelled-text"
+              : "border-outline-control focus:border-primary"
+              } ${mono ? "font-mono text-mono-code tracking-wider uppercase" : "text-body-md"} ${isPassword ? "pr-11" : ""
+              } ${className}`}
             {...rest}
           />
           {isPassword && (
@@ -112,7 +110,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
 export interface TextareaProps
   extends BaseFieldProps,
-    React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   charCount?: number;
   maxChars?: number;
 }
@@ -149,11 +147,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           </label>
           {typeof charCount === "number" && typeof maxChars === "number" && (
             <span
-              className={`text-label-md tabular-nums ${
-                charCount > maxChars
-                  ? "text-status-cancelled-text font-semibold"
-                  : "text-on-surface-muted"
-              }`}
+              className={`text-label-md tabular-nums ${charCount > maxChars
+                ? "text-status-cancelled-text font-semibold"
+                : "text-on-surface-muted"
+                }`}
             >
               {charCount}/{maxChars}
             </span>
@@ -164,11 +161,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={inputId}
           aria-invalid={isInvalid}
           aria-describedby={describedBy}
-          className={`w-full min-h-[44px] px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-md transition-colors ${
-            isInvalid
-              ? "border-status-cancelled-text focus:border-status-cancelled-text"
-              : "border-outline-control focus:border-focus"
-          } ${className}`}
+          className={`w-full px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${isInvalid
+            ? "border-status-cancelled-text focus:border-status-cancelled-text"
+            : "border-outline-control focus:border-primary"
+            } ${className}`}
           {...rest}
         />
         {hint && !error && (
