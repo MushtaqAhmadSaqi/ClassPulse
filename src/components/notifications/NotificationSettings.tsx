@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AppearanceSettings } from "@/components/ui/AppearanceSettings";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Bell,
   CheckCircle2,
   LogOut,
@@ -13,6 +14,7 @@ import {
   Send,
   ShieldCheck,
   Smartphone,
+  User,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -22,6 +24,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import type { PushStatus } from "@/types";
 import { PushStatusBadge, RoleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { InvitePanel } from "@/components/classes/InvitePanel";
 import { IosInstallPrompt } from "@/components/notifications/IosInstallPrompt";
 
@@ -50,15 +53,52 @@ export function NotificationSettings() {
 
   const [testBannerVisible, setTestBannerVisible] = useState(false);
   const [iosSheetOpen, setIosSheetOpen] = useState(false);
+  const [pushPending, setPushPending] = useState(false);
+  const [testPending, setTestPending] = useState(false);
+  const [disablePending, setDisablePending] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const cancelResetRef = useRef<HTMLButtonElement>(null);
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
+  const handleEnablePush = async () => {
+    if (pushPending) return;
+    setPushPending(true);
+    try {
+      await requestBrowserPushPermission();
+    } finally {
+      setPushPending(false);
+    }
+  };
+
   const handleSendTest = async () => {
-    const sent = await sendTestNotification();
-    setTestBannerVisible(sent !== false);
+    if (testPending) return;
+    setTestPending(true);
+    try {
+      const sent = await sendTestNotification();
+      setTestBannerVisible(sent !== false);
+    } finally {
+      setTestPending(false);
+    }
+  };
+
+  const handleDisablePush = async () => {
+    if (disablePending) return;
+    setDisablePending(true);
+    try {
+      await disableBrowserPush();
+      setTestBannerVisible(false);
+    } finally {
+      setDisablePending(false);
+    }
   };
 
   const handleSignOut = async () => {
-    try { await signOut(); router.push("/login"); } catch { /* Provider displays the error. */ }
+    try {
+      await signOut();
+      router.push("/login");
+    } catch {
+      /* Provider displays the error. */
+    }
   };
 
   const statusCopy: Record<PushStatus, string> = {
@@ -84,11 +124,16 @@ export function NotificationSettings() {
       {/* Push Notification Status & Optional Demo State Switcher */}
       <section className="cp-panel flex flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <h2 className="text-title-md text-on-surface">Push notifications</h2>
-            <p className="text-body-sm text-on-surface-muted">
-              {statusCopy[pushStatus]}
-            </p>
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <h2 className="text-title-md text-on-surface">Push notifications</h2>
+              <p className="text-body-sm text-on-surface-muted">
+                {statusCopy[pushStatus]}
+              </p>
+            </div>
           </div>
           <PushStatusBadge status={pushStatus} />
         </div>
@@ -114,7 +159,7 @@ export function NotificationSettings() {
                   setPushStatus(item.id);
                   if (item.id !== "enabled") setTestBannerVisible(false);
                 }}
-                className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`min-h-[44px] px-3.5 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                   pushStatus === item.id
                     ? "cp-selected"
                     : "bg-surface text-on-surface-muted border-outline-control hover:text-on-surface"
@@ -127,7 +172,7 @@ export function NotificationSettings() {
         )}
 
         {pushStatus === "not-enabled" && (
-          <Button onClick={requestBrowserPushPermission} className="w-full">
+          <Button onClick={handleEnablePush} loading={pushPending} className="w-full">
             <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
             <span>Enable reminders on this device</span>
           </Button>
@@ -136,17 +181,14 @@ export function NotificationSettings() {
         {pushStatus === "enabled" && (
           <div className="flex flex-col gap-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={handleSendTest}>
+              <Button variant="secondary" onClick={handleSendTest} loading={testPending}>
                 <Send className="w-4 h-4" aria-hidden="true" />
                 <span>Send test notification</span>
               </Button>
               <Button
-                variant="ghost"
-                onClick={async () => {
-                  await disableBrowserPush();
-                  setTestBannerVisible(false);
-                }}
-                className="border border-outline-control"
+                variant="secondary"
+                onClick={handleDisablePush}
+                loading={disablePending}
               >
                 Turn off on this device
               </Button>
@@ -186,32 +228,39 @@ export function NotificationSettings() {
               { key: "remind48h" as const, label: "48 hours before" },
               { key: "remind24h" as const, label: "24 hours before" },
               { key: "remind2h" as const, label: "2 hours before" },
-            ].map((tier) => (
-              <label
-                key={tier.key}
-                className="min-h-[44px] px-3 py-2.5 rounded-sm bg-surface-canvas border border-outline-control flex items-center gap-2.5 cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  checked={preferences[tier.key]}
-                  onChange={(e) =>
-                    updatePreferences({ [tier.key]: e.target.checked })
-                  }
-                  className="w-5 h-5 rounded accent-primary"
-                />
-                <span className="text-label-md text-on-surface">
-                  {tier.label}
-                </span>
-              </label>
-            ))}
+            ].map((tier) => {
+              const checked = preferences[tier.key];
+              return (
+                <label
+                  key={tier.key}
+                  className={`min-h-[44px] px-3 py-2.5 rounded-sm border flex items-center gap-2.5 cursor-pointer transition-colors ${
+                    checked
+                      ? "border-primary/40 bg-primary-container/45"
+                      : "border-outline-control bg-surface-subtle hover:bg-surface-container"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) =>
+                      updatePreferences({ [tier.key]: e.target.checked })
+                    }
+                    className="w-5 h-5 rounded accent-primary shrink-0"
+                  />
+                  <span className="text-label-md text-on-surface">
+                    {tier.label}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Email Digest Fallback */}
-      <label className="bg-surface border border-outline rounded-md p-5 flex items-center justify-between gap-4 cursor-pointer min-h-[44px]">
+      <label className="cp-panel p-5 flex items-center justify-between gap-4 cursor-pointer min-h-[44px] transition-colors hover:border-outline-strong">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-sm bg-primary-container text-primary flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
             <Mail className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-0.5 min-w-0">
@@ -234,12 +283,12 @@ export function NotificationSettings() {
         />
       </label>
 
-      {/* iOS Home Screen Install Guide Launcher */}
       <AppearanceSettings />
 
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-3">
+      {/* iOS Home Screen Install Guide Launcher */}
+      <section className="cp-panel p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-sm bg-surface-container border border-outline text-on-surface flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-md bg-surface-container border border-outline text-on-surface flex items-center justify-center shrink-0">
             <Smartphone className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -261,13 +310,23 @@ export function NotificationSettings() {
 
       {/* Quick Links to Roster / Admin */}
       {(canViewRoster || canManageAdmin) && (
-        <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-3">
-          <h2 className="text-title-md text-on-surface">Cohort management</h2>
+        <section className="cp-panel p-5 flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-title-md text-on-surface">Cohort management</h2>
+              <p className="text-body-sm text-on-surface-muted">
+                Review cohort members or manage class administration.
+              </p>
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
             {canViewRoster && (
               <Link
                 href="/settings/roster"
-                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <Users className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span>View class roster</span>
@@ -276,7 +335,7 @@ export function NotificationSettings() {
             {canManageAdmin && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 <span>Open class admin</span>
@@ -287,16 +346,21 @@ export function NotificationSettings() {
       )}
 
       {/* Offline & Device Controls */}
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-3">
-        <div>
-          <h2 className="text-title-md text-on-surface">
-            Offline &amp; device snapshot
-          </h2>
-          <p className="text-body-sm text-on-surface-muted">
-            {activeClass.id
-              ? `Your latest ${activeClass.name} feed is cached in IndexedDB for offline viewing.`
-              : "Join a class to cache your deadline feed for offline viewing."}
-          </p>
+      <section className="cp-panel p-5 flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-md bg-surface-container border border-outline text-on-surface-muted flex items-center justify-center shrink-0">
+            <WifiOff className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-title-md text-on-surface">
+              Offline &amp; device snapshot
+            </h2>
+            <p className="text-body-sm text-on-surface-muted">
+              {activeClass.id
+                ? `Your latest ${activeClass.name} feed is cached in IndexedDB for offline viewing.`
+                : "Join a class to cache your deadline feed for offline viewing."}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -313,7 +377,7 @@ export function NotificationSettings() {
           )}
           <Link
             href="/offline"
-            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             Open offline view
           </Link>
@@ -321,7 +385,7 @@ export function NotificationSettings() {
             Clear offline cache
           </Button>
           {showDemoControls && (
-            <Button variant="ghost" onClick={resetDemoData}>
+            <Button variant="ghost" onClick={() => setResetConfirmOpen(true)}>
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset demo data</span>
             </Button>
@@ -335,15 +399,20 @@ export function NotificationSettings() {
       </section>
 
       {/* Account & Sign Out */}
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-label-lg text-on-surface">{currentUser.name}</p>
-          <p className="text-body-sm text-on-surface-muted">{currentUser.email}</p>
+      <section className="cp-panel p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-full bg-primary-container border border-primary/20 text-primary flex items-center justify-center shrink-0">
+            <User className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-label-lg text-on-surface truncate">{currentUser.name}</p>
+            <p className="text-body-sm text-on-surface-muted truncate">{currentUser.email}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/join"
-            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             Join class
           </Link>
@@ -358,6 +427,44 @@ export function NotificationSettings() {
         open={iosSheetOpen}
         onClose={() => setIosSheetOpen(false)}
       />
+
+      <Modal
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        variant="modal"
+        maxWidthClass="max-w-sm"
+        title="Reset demo data?"
+        initialFocusRef={cancelResetRef}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-urgency-soon-bg border border-urgency-soon-border text-urgency-soon-text flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <p className="text-body-sm text-on-surface-muted">
+              This will restore the seeded BSCS-5A deadlines, roster, and notification activity and discard local demo edits.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="danger"
+              onClick={() => {
+                resetDemoData();
+                setResetConfirmOpen(false);
+              }}
+            >
+              Reset demo data
+            </Button>
+            <Button
+              ref={cancelResetRef}
+              variant="secondary"
+              onClick={() => setResetConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

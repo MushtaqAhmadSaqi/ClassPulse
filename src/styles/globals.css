@@ -6,6 +6,7 @@
 @theme {
   --color-surface-canvas: var(--cp-surface-canvas);
   --color-surface: var(--cp-surface);
+  --color-surface-subtle: var(--cp-surface-subtle);
   --color-surface-container: var(--cp-surface-container);
 
   --color-on-surface: var(--cp-on-surface);
@@ -63,6 +64,9 @@
   --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
+  --shadow-sm: var(--cp-shadow-sm);
+  --shadow-card: var(--cp-shadow-card);
+  --shadow-card-hover: var(--cp-shadow-card-hover);
   --shadow-overlay: var(--cp-shadow-overlay);
 }
 
@@ -79,6 +83,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   button:not(:disabled),
@@ -308,8 +316,8 @@
   flex: none;
   place-items: center;
   border-radius: var(--cp-radius-md);
-  color: var(--cp-on-primary);
-  background: var(--cp-primary);
+  color: var(--cp-brand-ink);
+  background: var(--cp-brand-fill);
 }
 
 .cp-skip-link {
@@ -325,8 +333,12 @@
 
 .cp-skip-link:focus { transform: none; }
 
+.cp-hero-backdrop {
+  background-image: var(--cp-hero-glow);
+}
+
 .cp-focus-card {
-  background: linear-gradient(120deg, var(--cp-primary-container), var(--cp-surface));
+  background: linear-gradient(125deg, var(--cp-primary-container) 0%, var(--cp-surface) 62%);
   border-color: var(--cp-outline-strong);
 }
 

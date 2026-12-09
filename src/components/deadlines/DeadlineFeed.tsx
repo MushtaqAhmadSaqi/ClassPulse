@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Archive, CalendarClock, CheckCircle2, ChevronDown, FilterX, Plus } from "lucide-react";
+import { Archive, CalendarClock, CheckCircle2, ChevronDown, Clock3, FilterX, Plus, WifiOff } from "lucide-react";
 import type { AssessmentCategory, DashboardTab, Deadline } from "@/types";
 import { useAssignments, type SortMode } from "@/hooks/useAssignments";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -38,8 +38,20 @@ export function DeadlineFeed() {
   if (hydrated && isOffline) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
-        <p className="mb-4 text-body-md">Reconnect to update your deadlines, or open the saved read-only feed.</p>
-        <Link href="/offline" className="inline-flex min-h-[44px] items-center rounded-sm bg-primary px-4 text-label-lg text-on-primary">Open saved deadlines</Link>
+        <StatusMessage
+          icon={<WifiOff className="size-6" aria-hidden="true" />}
+          tone="warning"
+          title="You are offline"
+          description="Reconnect to update your deadlines, or open the saved read-only feed."
+          action={
+            <Link
+              href="/offline"
+              className="inline-flex min-h-[44px] items-center rounded-sm bg-primary px-4 text-label-lg text-on-primary hover:bg-primary-hover"
+            >
+              Open saved deadlines
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -153,24 +165,67 @@ function LoadedDeadlineFeed() {
       </header>
 
       {!isArchived && (
-        <dl aria-label="Class deadline summary" className="cp-panel grid grid-cols-3 divide-x divide-outline">
-          {[
-            ["Upcoming", counts.upcoming],
-            ["Due in 24 hours", counts.dueWithin24h],
-            ["Completed", counts.completed],
-          ].map(([label, count]) => (
-            <div key={label} className="flex min-w-0 flex-col gap-1 p-3 sm:px-5 sm:py-4">
-              <dt className="text-label-md text-on-surface-muted">{label}</dt>
-              <dd className="font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{count}</dd>
-            </div>
-          ))}
+        <dl aria-label="Class deadline summary" className="cp-panel grid grid-cols-3 divide-x divide-outline overflow-hidden">
+          <div className="flex min-w-0 flex-col gap-1.5 p-3 sm:px-5 sm:py-4">
+            <dt className="flex items-center gap-1.5 text-label-md text-on-surface-muted">
+              <CalendarClock className="hidden size-4 shrink-0 text-primary sm:inline" aria-hidden="true" />
+              <span className="truncate">Upcoming</span>
+            </dt>
+            <dd className="font-heading text-2xl font-bold leading-none tabular-nums text-on-surface sm:text-3xl">
+              {counts.upcoming}
+            </dd>
+          </div>
+          <div
+            className={`flex min-w-0 flex-col gap-1.5 p-3 sm:px-5 sm:py-4 ${
+              counts.dueWithin24h > 0 ? "bg-urgency-soon-bg/45" : ""
+            }`}
+          >
+            <dt className="flex items-center gap-1.5 text-label-md text-on-surface-muted">
+              <Clock3
+                className={`hidden size-4 shrink-0 sm:inline ${
+                  counts.dueWithin24h > 0 ? "text-urgency-soon-text" : "text-on-surface-muted"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">Due in 24 hours</span>
+            </dt>
+            <dd
+              className={`font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl ${
+                counts.dueWithin24h > 0 ? "text-urgency-soon-text" : "text-on-surface"
+              }`}
+            >
+              {counts.dueWithin24h}
+            </dd>
+          </div>
+          <div
+            className={`flex min-w-0 flex-col gap-1.5 p-3 sm:px-5 sm:py-4 ${
+              counts.completed > 0 ? "bg-status-done-bg/45" : ""
+            }`}
+          >
+            <dt className="flex items-center gap-1.5 text-label-md text-on-surface-muted">
+              <CheckCircle2
+                className={`hidden size-4 shrink-0 sm:inline ${
+                  counts.completed > 0 ? "text-status-done-text" : "text-on-surface-muted"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">Completed</span>
+            </dt>
+            <dd
+              className={`font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl ${
+                counts.completed > 0 ? "text-status-done-text" : "text-on-surface"
+              }`}
+            >
+              {counts.completed}
+            </dd>
+          </div>
         </dl>
       )}
 
       {isArchived && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 rounded-md border border-outline-control bg-surface px-4 py-2">
+        <div role="status" className="cp-panel border-l-[3px] border-l-warning-border flex flex-wrap items-center justify-between gap-x-4 px-4 py-2.5">
           <div className="flex items-start gap-2.5 py-1">
-            <Archive className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <Archive className="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
             <p className="text-body-sm">
               <strong>Archived class.</strong> Historical deadlines are read-only.
             </p>
@@ -277,7 +332,7 @@ function LoadedDeadlineFeed() {
             onClick={() => setShowCancelled((current) => !current)}
             className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-sm px-2 text-label-md text-on-surface-muted hover:text-on-surface"
           >
-            <ChevronDown className={`size-4 ${showCancelled ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown className={`size-4 transition-transform duration-[var(--cp-duration-state)] ${showCancelled ? "rotate-180" : ""}`} aria-hidden="true" />
             Cancelled deadlines ({cancelledOnly.length})
           </button>
           <div id="cancelled-deadlines" hidden={!showCancelled}>

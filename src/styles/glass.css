@@ -6,6 +6,11 @@
   right: max(0.75rem, env(safe-area-inset-right));
 }
 
+.cp-glass-header {
+  background-color: var(--cp-surface);
+  border-color: var(--cp-outline);
+}
+
 .cp-glass-nav a {
   border: 1px solid transparent;
 }
@@ -21,37 +26,66 @@
   background-color: var(--cp-acrylic-solid);
 }
 
+.cp-scrim-blur {
+  background-color: var(--cp-scrim);
+}
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .cp-glass-nav {
     background-color: var(--cp-glass-bg);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    border-color: var(--cp-glass-border);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
     box-shadow: var(--cp-glass-highlight), var(--cp-glass-shadow);
+  }
+
+  .cp-glass-header {
+    background-color: var(--cp-glass-bg);
+    border-color: var(--cp-glass-border);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+    box-shadow: var(--cp-glass-highlight), var(--cp-glass-header-shadow);
   }
 
   .cp-acrylic {
     background-color: var(--cp-acrylic-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
     box-shadow: var(--cp-acrylic-highlight);
+  }
+
+  .cp-scrim-blur {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .cp-glass-nav,
+  .cp-glass-header,
   .cp-acrylic {
     background-color: var(--cp-opaque-material, var(--cp-surface)) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
   }
+
+  .cp-scrim-blur {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }
 
-:root[data-reduce-transparency] :is(.cp-glass-nav, .cp-acrylic) {
+:root[data-reduce-transparency] :is(.cp-glass-nav, .cp-glass-header, .cp-acrylic) {
   background-color: var(--cp-opaque-material, var(--cp-surface));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
+}
+
+:root[data-reduce-transparency] .cp-scrim-blur {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .cp-acrylic {
@@ -59,7 +93,7 @@
 }
 
 .cp-welcome-tile {
-  background-color: var(--cp-primary-container);
-  border: 1px solid var(--cp-outline);
+  background: linear-gradient(145deg, var(--cp-primary-container), var(--cp-surface-subtle));
+  border: 1px solid var(--cp-outline-strong);
   box-shadow: var(--cp-welcome-tile-highlight), var(--cp-welcome-tile-shadow);
 }

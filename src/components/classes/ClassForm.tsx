@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { createClassSchema } from "@/lib/validation/classes";
 import { Modal } from "@/components/ui/Modal";
@@ -20,6 +21,7 @@ export function ClassForm({
   const [semester, setSemester] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +35,9 @@ export function ClassForm({
         if (!next[key]) next[key] = issue.message;
       }
       setErrors(next);
+      window.requestAnimationFrame(() => {
+        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+      });
       return;
     }
 
@@ -75,10 +80,20 @@ export function ClassForm({
     >
       <form
         id="create-class-form"
+        ref={formRef}
         onSubmit={handleSubmit}
+        noValidate
         className="p-5 flex flex-col gap-4"
       >
-        {errors.form && <p role="alert" className="text-status-cancelled-text">{errors.form}</p>}
+        {errors.form && (
+          <div
+            role="alert"
+            className="rounded-md border border-status-cancelled-border bg-status-cancelled-bg p-3 text-body-sm text-status-cancelled-text flex items-start gap-2"
+          >
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{errors.form}</span>
+          </div>
+        )}
         <Input
           label="Class name"
           placeholder="e.g., BSCS-6A"

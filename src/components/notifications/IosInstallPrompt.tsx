@@ -48,7 +48,7 @@ export function IosInstallPrompt({
       {step === "guide" ? (
         <div className="p-5 flex flex-col gap-4">
           <ol className="flex flex-col gap-3">
-            <li className="p-3 rounded-lg bg-surface-canvas border border-outline flex items-center gap-3.5">
+            <li className="p-3.5 rounded-md bg-surface-subtle border border-outline flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <Share className="w-5 h-5" aria-hidden="true" />
               </div>
@@ -62,7 +62,7 @@ export function IosInstallPrompt({
               </div>
             </li>
 
-            <li className="p-3 rounded-lg bg-surface-canvas border border-outline flex items-center gap-3.5">
+            <li className="p-3.5 rounded-md bg-surface-subtle border border-outline flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <PlusSquare className="w-5 h-5" aria-hidden="true" />
               </div>
@@ -76,7 +76,7 @@ export function IosInstallPrompt({
               </div>
             </li>
 
-            <li className="p-3 rounded-lg bg-surface-canvas border border-outline flex items-center gap-3.5">
+            <li className="p-3.5 rounded-md bg-surface-subtle border border-outline flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <ExternalLink className="w-5 h-5" aria-hidden="true" />
               </div>

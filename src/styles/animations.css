@@ -72,7 +72,11 @@
 }
 
 .cp-skeleton-pulse {
-  animation: cp-skeleton-pulse 1200ms ease-in-out 300ms 2 both;
+  animation: cp-skeleton-pulse 1400ms ease-in-out 150ms infinite both;
+}
+
+.cp-card-interactive {
+  transition: border-color var(--cp-duration-state) ease-out, box-shadow var(--cp-duration-state) ease-out, background-color var(--cp-duration-state) ease-out;
 }
 
 .cp-button-press {

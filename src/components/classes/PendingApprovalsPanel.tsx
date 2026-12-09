@@ -7,6 +7,7 @@ import { useClassPulse } from "@/context/ClassPulseContext";
 import { formatShortDateTimePKT } from "@/lib/dates";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 export interface PendingAccount {
   id: string;
@@ -167,13 +168,23 @@ export function PendingApprovalsPanel() {
           {error}
         </p>
       ) : loading && pending.length === 0 ? (
-        <p role="status" className="p-5 text-body-sm text-on-surface-muted">
-          Checking pending accounts…
-        </p>
+        <div role="status" className="p-5 flex flex-col gap-3">
+          <span className="sr-only">Checking pending accounts…</span>
+          {[1, 2].map((i) => (
+            <div key={i} className="flex flex-wrap items-center justify-between gap-3 py-1">
+              <div className="flex flex-col gap-1.5">
+                <div className="h-4 w-36 rounded-sm bg-surface-container cp-skeleton-pulse" />
+                <div className="h-3.5 w-52 rounded-sm bg-surface-container cp-skeleton-pulse" />
+              </div>
+              <div className="h-[44px] w-44 rounded-sm bg-surface-container cp-skeleton-pulse" />
+            </div>
+          ))}
+        </div>
       ) : pending.length === 0 ? (
-        <p className="p-5 text-body-sm text-on-surface-muted italic">
-          No accounts waiting for approval right now.
-        </p>
+        <div className="p-5 flex items-center gap-2 text-body-sm text-on-surface-muted">
+          <CheckCircle2 className="size-4 shrink-0 text-status-done-text" aria-hidden="true" />
+          <span>No accounts waiting for approval right now.</span>
+        </div>
       ) : (
         <div className="divide-y divide-outline">
           {pending.map((item) => {
@@ -201,7 +212,7 @@ export function PendingApprovalsPanel() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
                     aria-label={`Assign role for ${item.name}`}
                     value={selectedRole}
                     disabled={isArchived || Boolean(busyUserId)}
@@ -211,13 +222,13 @@ export function PendingApprovalsPanel() {
                         [item.id]: e.target.value as UserRole,
                       }))
                     }
-                    className="min-h-[44px] px-3 py-1.5 rounded-sm bg-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                    containerClassName="w-28"
                   >
                     <option value="student">Student</option>
                     <option value="cr">CR</option>
                     <option value="gr">GR</option>
                     <option value="admin">Admin</option>
-                  </select>
+                  </Select>
 
                   <Button
                     onClick={() => void handleApprove(item)}

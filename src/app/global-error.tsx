@@ -21,8 +21,8 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="bg-surface-canvas text-on-surface font-sans antialiased">
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="max-w-[480px] w-full bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-3">
+        <main className="min-h-dvh flex items-center justify-center p-4">
+          <div className="cp-panel max-w-[460px] w-full p-6 sm:p-7 text-center flex flex-col items-center gap-3">
             <h1 className="text-headline-md text-on-surface">
               Something went wrong
             </h1>
@@ -32,12 +32,12 @@ export default function GlobalError({
             <button
               type="button"
               onClick={reset}
-              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               Try again
             </button>
           </div>
-        </div>
+        </main>
       </body>
     </html>
   );

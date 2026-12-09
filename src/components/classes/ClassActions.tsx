@@ -14,6 +14,8 @@ export function ClassActions() {
   const { cancelledOnly } = useAssignments();
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
   const [deadlineToPurge, setDeadlineToPurge] = useState<Deadline | null>(null);
+  const [purgePending, setPurgePending] = useState(false);
+  const [archivePending, setArchivePending] = useState(false);
   const cancelArchiveRef = useRef<HTMLButtonElement>(null);
   const cancelPurgeRef = useRef<HTMLButtonElement>(null);
 
@@ -22,7 +24,7 @@ export function ClassActions() {
   return (
     <div className="flex flex-col gap-4">
       {/* Cancelled Deadlines Purge Queue (Admin-only) */}
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-3">
+      <section className="cp-panel p-5 flex flex-col gap-3">
         <div>
           <h2 className="text-title-md text-on-surface">
             Cancelled deadlines ({cancelledOnly.length})
@@ -66,7 +68,7 @@ export function ClassActions() {
       </section>
 
       {/* Archive / Restore Cohort Card */}
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="cp-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-title-md text-on-surface">
             {isArchived ? "Restore class" : "Archive class"}
@@ -98,7 +100,7 @@ export function ClassActions() {
 
       <Modal
         open={Boolean(deadlineToPurge)}
-        onClose={() => setDeadlineToPurge(null)}
+        onClose={() => { if (!purgePending) setDeadlineToPurge(null); }}
         variant="modal"
         maxWidthClass="max-w-sm"
         title="Permanently purge deadline?"
@@ -112,9 +114,16 @@ export function ClassActions() {
           <div className="flex flex-col gap-2">
             <Button
               variant="danger"
+              loading={purgePending}
               onClick={async () => {
-                if (deadlineToPurge && await purgeDeadline(deadlineToPurge.id) === false) return;
-                setDeadlineToPurge(null);
+                if (purgePending || !deadlineToPurge) return;
+                setPurgePending(true);
+                try {
+                  if (await purgeDeadline(deadlineToPurge.id) === false) return;
+                  setDeadlineToPurge(null);
+                } finally {
+                  setPurgePending(false);
+                }
               }}
             >
               Yes, purge permanently
@@ -122,6 +131,7 @@ export function ClassActions() {
             <Button
               ref={cancelPurgeRef}
               variant="secondary"
+              disabled={purgePending}
               onClick={() => setDeadlineToPurge(null)}
             >
               Keep record
@@ -132,7 +142,7 @@ export function ClassActions() {
 
       <Modal
         open={confirmArchiveOpen}
-        onClose={() => setConfirmArchiveOpen(false)}
+        onClose={() => { if (!archivePending) setConfirmArchiveOpen(false); }}
         variant="modal"
         maxWidthClass="max-w-sm"
         title={isArchived ? `Restore ${activeClass.name}?` : `Archive ${activeClass.name}?`}
@@ -147,9 +157,16 @@ export function ClassActions() {
           <div className="flex flex-col gap-2">
             <Button
               variant={isArchived ? "primary" : "danger"}
+              loading={archivePending}
               onClick={async () => {
-                if (await toggleArchiveClass(activeClass.id) === false) return;
-                setConfirmArchiveOpen(false);
+                if (archivePending) return;
+                setArchivePending(true);
+                try {
+                  if (await toggleArchiveClass(activeClass.id) === false) return;
+                  setConfirmArchiveOpen(false);
+                } finally {
+                  setArchivePending(false);
+                }
               }}
             >
               {isArchived ? "Confirm restore" : "Archive class"}
@@ -157,6 +174,7 @@ export function ClassActions() {
             <Button
               ref={cancelArchiveRef}
               variant="secondary"
+              disabled={archivePending}
               onClick={() => setConfirmArchiveOpen(false)}
             >
               Cancel

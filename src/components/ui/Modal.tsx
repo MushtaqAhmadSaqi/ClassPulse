@@ -192,7 +192,7 @@ export function Modal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-50 bg-[var(--cp-scrim)] cp-animate-fade"
+        className="fixed inset-0 z-50 cp-scrim-blur cp-animate-fade"
       />
 
       <div
@@ -200,9 +200,17 @@ export function Modal({
         tabIndex={-1}
         className={`relative z-[60] bg-surface border border-outline shadow-[var(--cp-shadow-overlay)] max-h-full flex flex-col overflow-hidden focus:outline-none ${surfaceShape}`}
       >
+        {!isModalOnly && (
+          <div
+            aria-hidden="true"
+            className={`mx-auto mt-2.5 mb-0.5 h-1 w-10 rounded-full bg-outline-strong shrink-0 ${
+              isSheetOnly ? "" : "md:hidden"
+            }`}
+          />
+        )}
         {!hideHeader && (
           <div className={`shrink-0 ${headerClassName}`}>
-            <div className="px-5 py-3 border-b border-outline flex items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-b border-outline flex items-center justify-between gap-3">
               <div className="min-w-0">
                 {title && (
                   <h2 id={`${modalId}-title`} className="text-title-lg text-on-surface break-words">{title}</h2>

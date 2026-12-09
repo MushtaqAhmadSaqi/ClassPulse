@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import {
   forgotPasswordSchema,
@@ -60,10 +60,12 @@ export function AuthForm({
     initialError ? { form: initialError } : {}
   );
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"email" | "google" | null>(null);
   const [verificationSent, setVerificationSent] = useState(false);
   const previousMode = useRef(mode);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const busy = busyAction !== null;
 
   useEffect(() => {
     if (mode !== previousMode.current) headingRef.current?.focus();
@@ -93,6 +95,12 @@ export function AuthForm({
     setErrors({ form: message });
   };
 
+  const focusFirstInvalid = () => {
+    window.requestAnimationFrame(() => {
+      formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+    });
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -104,9 +112,10 @@ export function AuthForm({
         if (!next[k]) next[k] = i.message;
       }
       setErrors(next);
+      focusFirstInvalid();
       return;
     }
-    setBusy(true);
+    setBusyAction("email");
     setErrors({});
     try {
       if (showDemoControls) { signInWithEmail(parsed.data.email); router.push(nextPath); return; }
@@ -128,7 +137,7 @@ export function AuthForm({
         );
       }
       finishSignIn(nextPath);
-    } catch (error) { authError(error); } finally { setBusy(false); }
+    } catch (error) { authError(error); } finally { setBusyAction(null); }
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -142,9 +151,10 @@ export function AuthForm({
         if (!next[k]) next[k] = i.message;
       }
       setErrors(next);
+      focusFirstInvalid();
       return;
     }
-    setBusy(true);
+    setBusyAction("email");
     setErrors({});
     try {
       if (showDemoControls) signUpAccount(parsed.data.name, parsed.data.email);
@@ -173,7 +183,7 @@ export function AuthForm({
       }
       setVerificationSent(true);
       setMode("verify");
-    } catch (error) { authError(error); } finally { setBusy(false); }
+    } catch (error) { authError(error); } finally { setBusyAction(null); }
   };
 
   const handleForgot = async (e: React.FormEvent) => {
@@ -182,9 +192,10 @@ export function AuthForm({
     const parsed = forgotPasswordSchema.safeParse({ email });
     if (!parsed.success) {
       setErrors({ email: parsed.error.issues[0]?.message ?? "Invalid email" });
+      focusFirstInvalid();
       return;
     }
-    setBusy(true);
+    setBusyAction("email");
     setErrors({});
     try {
       if (!showDemoControls) {
@@ -206,7 +217,7 @@ export function AuthForm({
       setInfoMessage(
         `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
       );
-    } catch (error) { authError(error); } finally { setBusy(false); }
+    } catch (error) { authError(error); } finally { setBusyAction(null); }
   };
 
   const handleReset = async (e: React.FormEvent) => {
@@ -220,9 +231,10 @@ export function AuthForm({
         if (!next[k]) next[k] = i.message;
       }
       setErrors(next);
+      focusFirstInvalid();
       return;
     }
-    setBusy(true);
+    setBusyAction("email");
     setErrors({});
     try {
       if (!showDemoControls) {
@@ -247,7 +259,7 @@ export function AuthForm({
         variant: "success",
       });
       finishSignIn("/dashboard");
-    } catch (error) { authError(error); } finally { setBusy(false); }
+    } catch (error) { authError(error); } finally { setBusyAction(null); }
   };
 
   return (
@@ -255,12 +267,13 @@ export function AuthForm({
       {/* Wordmark */}
       <Brand />
       {errors.form && (
-        <p
+        <div
           role="alert"
-          className="p-3 rounded-md bg-status-cancelled-bg border border-status-cancelled-border text-body-sm text-status-cancelled-text"
+          className="p-3.5 rounded-md bg-status-cancelled-bg border border-status-cancelled-border text-body-sm text-status-cancelled-text flex items-start gap-2.5"
         >
-          {errors.form}
-        </p>
+          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{errors.form}</span>
+        </div>
       )}
 
       {/* Mode Switcher Pills (demo mode only) */}
@@ -297,7 +310,7 @@ export function AuthForm({
       {mode === "login" && (
         <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
           <div className="flex flex-col gap-1">
-            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
+            <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-on-surface focus:outline-none">
               Sign in to ClassPulse
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -307,15 +320,16 @@ export function AuthForm({
 
           <Button
             variant="secondary"
+            loading={busyAction === "google"}
             disabled={busy}
             onClick={async () => {
               if (showDemoControls) { switchPersona("user-zainab"); router.push(nextPath); return; }
-              setBusy(true);
+              setBusyAction("google");
               try {
                 const { data, error } = await getSupabaseBrowserClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` } });
                 if (error) throw error;
                 if (data.url) window.location.assign(data.url);
-              } catch (error) { authError(error); } finally { setBusy(false); }
+              } catch (error) { authError(error); } finally { setBusyAction(null); }
             }}
             className="w-full"
           >
@@ -346,7 +360,7 @@ export function AuthForm({
             <div className="h-px flex-1 bg-outline" />
           </div>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-3">
+          <form ref={formRef} onSubmit={handleLogin} noValidate className="flex flex-col gap-3">
             <Input
               label="Email"
               type="email"
@@ -384,7 +398,7 @@ export function AuthForm({
               required
             />
 
-            <Button type="submit" loading={busy} className="w-full mt-1">
+            <Button type="submit" loading={busyAction === "email"} disabled={busy} className="w-full mt-1">
               Sign in
             </Button>
           </form>
@@ -405,7 +419,7 @@ export function AuthForm({
       {mode === "signup" && (
         <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
           <div className="flex flex-col gap-1">
-            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
+            <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-on-surface focus:outline-none">
               Create your account
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -413,7 +427,7 @@ export function AuthForm({
             </p>
           </div>
 
-          <form onSubmit={handleSignup} className="flex flex-col gap-3">
+          <form ref={formRef} onSubmit={handleSignup} noValidate className="flex flex-col gap-3">
             <Input
               label="Full name"
               autoComplete="name"
@@ -444,6 +458,7 @@ export function AuthForm({
               type="password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
+              hint="Use at least 8 characters."
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -452,7 +467,7 @@ export function AuthForm({
               error={errors.password}
               required
             />
-            <Button type="submit" loading={busy} className="w-full mt-1">
+            <Button type="submit" loading={busyAction === "email"} disabled={busy} className="w-full mt-1">
               Create account
             </Button>
           </form>
@@ -473,7 +488,7 @@ export function AuthForm({
       {mode === "forgot" && (
         <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
           <div className="flex flex-col gap-1">
-            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">Reset password</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-on-surface focus:outline-none">Reset password</h1>
             <p className="text-body-sm text-on-surface-muted">
               Enter your email to receive a password reset link.
             </p>
@@ -489,7 +504,7 @@ export function AuthForm({
             </div>
           )}
 
-          <form onSubmit={handleForgot} className="flex flex-col gap-3">
+          <form ref={formRef} onSubmit={handleForgot} noValidate className="flex flex-col gap-3">
             <Input
               label="Email"
               type="email"
@@ -503,7 +518,7 @@ export function AuthForm({
               error={errors.email}
               required
             />
-            <Button type="submit" loading={busy} className="w-full">
+            <Button type="submit" loading={busyAction === "email"} disabled={busy} className="w-full">
               Send reset link
             </Button>
           </form>
@@ -533,7 +548,7 @@ export function AuthForm({
             <Clock className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
+            <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-on-surface focus:outline-none">
               {verificationSent
                 ? "Account created — waiting for approval"
                 : "Waiting for admin approval"}
@@ -572,21 +587,25 @@ export function AuthForm({
       {mode === "reset" && (
         <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
           <div className="flex flex-col gap-1">
-            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
+            <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-on-surface focus:outline-none">
               Set new password
             </h1>
             <p className="text-body-sm text-on-surface-muted">
               Choose a new password for {maskEmail(email)}.
             </p>
           </div>
-          <form onSubmit={handleReset} className="flex flex-col gap-3">
+          <form ref={formRef} onSubmit={handleReset} noValidate className="flex flex-col gap-3">
             <Input
               label="New password"
               type="password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
+              hint="Use at least 8 characters."
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors((p) => ({ ...p, password: "" }));
+              }}
               error={errors.password}
               required
             />
@@ -596,11 +615,14 @@ export function AuthForm({
               autoComplete="new-password"
               placeholder="Re-enter new password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setErrors((p) => ({ ...p, confirmPassword: "" }));
+              }}
               error={errors.confirmPassword}
               required
             />
-            <Button type="submit" loading={busy} className="w-full">
+            <Button type="submit" loading={busyAction === "email"} disabled={busy} className="w-full">
               Save new password
             </Button>
           </form>

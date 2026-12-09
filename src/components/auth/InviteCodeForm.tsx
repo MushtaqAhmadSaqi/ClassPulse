@@ -58,7 +58,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
           <div className="mb-1 grid size-12 place-items-center rounded-lg bg-primary-container text-primary">
             <Link2 className="size-6" aria-hidden="true" />
           </div>
-          <h1 className="cp-page-title">Join your class</h1>
+          <h1 className="text-headline-lg text-on-surface">Join your class</h1>
           <p className="text-body-sm text-on-surface-muted">
             Enter the invite code shared by your class representative.
           </p>
@@ -77,7 +77,7 @@ export function InviteCodeForm({ initialCode = "" }: { initialCode?: string }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <Input
             label="Invite code"
             mono

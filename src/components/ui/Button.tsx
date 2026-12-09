@@ -14,9 +14,9 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed border border-transparent",
+    "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed border border-transparent shadow-[var(--cp-shadow-sm)]",
   secondary:
-    "bg-surface text-on-surface border border-outline-control hover:bg-surface-container",
+    "bg-surface text-on-surface border border-outline-control hover:bg-surface-container shadow-[var(--cp-shadow-sm)]",
   danger:
     "bg-status-cancelled-bg text-status-cancelled-text border border-status-cancelled-border hover:bg-status-cancelled-hover",
   ghost:
@@ -49,7 +49,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        className={`cp-button-press inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 disabled:opacity-55 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+        className={`cp-button-press inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-[var(--cp-duration-state)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-55 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
         {...rest}
       >
         {loading && (

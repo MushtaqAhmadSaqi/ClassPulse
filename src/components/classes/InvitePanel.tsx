@@ -11,6 +11,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
+  const [pendingRotate, setPendingRotate] = useState(false);
   const cancelRotateRef = useRef<HTMLButtonElement>(null);
 
   const isArchived = activeClass.status === "archived";
@@ -50,7 +51,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
             : `Share this code or invite link with students in ${activeClass.name}.`}
         </p>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className="px-3 py-1.5 rounded-sm bg-surface-container border border-outline-control font-mono text-mono-code text-on-surface">
+          <span className="px-3.5 py-1.5 rounded-sm bg-surface-subtle border border-outline-control font-mono text-mono-code tracking-wider text-on-surface">
             {activeClass.inviteCode}
           </span>
           {(copiedCode || copiedLink) && (
@@ -96,7 +97,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
 
       <Modal
         open={confirmRotateOpen}
-        onClose={() => setConfirmRotateOpen(false)}
+        onClose={() => { if (!pendingRotate) setConfirmRotateOpen(false); }}
         variant="modal"
         maxWidthClass="max-w-sm"
         title="Rotate invite code?"
@@ -112,9 +113,22 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
           <div className="flex flex-col gap-2">
             <Button
               variant="danger"
+              loading={pendingRotate}
               onClick={async () => {
-                try { await rotateInviteCode(activeClass.id); setConfirmRotateOpen(false); }
-                catch (error) { pushToast({ title: "Could not rotate invite code", description: error instanceof Error ? error.message : "Please try again.", variant: "error" }); }
+                if (pendingRotate) return;
+                setPendingRotate(true);
+                try {
+                  await rotateInviteCode(activeClass.id);
+                  setConfirmRotateOpen(false);
+                } catch (error) {
+                  pushToast({
+                    title: "Could not rotate invite code",
+                    description: error instanceof Error ? error.message : "Please try again.",
+                    variant: "error",
+                  });
+                } finally {
+                  setPendingRotate(false);
+                }
               }}
             >
               Rotate invite code
@@ -122,6 +136,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
             <Button
               ref={cancelRotateRef}
               variant="secondary"
+              disabled={pendingRotate}
               onClick={() => setConfirmRotateOpen(false)}
             >
               Cancel

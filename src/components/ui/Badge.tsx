@@ -1,11 +1,41 @@
 import React from "react";
+import {
+  ClipboardCheck,
+  FileText,
+  FlaskConical,
+  FolderKanban,
+  GraduationCap,
+} from "lucide-react";
 import type { AssessmentCategory, PushStatus, UserRole } from "@/types";
 import { formatCategoryLabel } from "@/lib/dates";
 
+const CATEGORY_ICONS: Record<
+  AssessmentCategory,
+  React.ComponentType<{ className?: string }>
+> = {
+  assignment: FileText,
+  quiz: ClipboardCheck,
+  lab: FlaskConical,
+  project: FolderKanban,
+  exam: GraduationCap,
+};
+
+export function CategoryIcon({
+  category,
+  className = "size-4",
+}: {
+  category: AssessmentCategory;
+  className?: string;
+}) {
+  const Icon = CATEGORY_ICONS[category] ?? FileText;
+  return <Icon className={className} aria-hidden="true" />;
+}
+
 export function CategoryBadge({ category }: { category: AssessmentCategory }) {
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-muted border border-outline text-label-sm">
-      {formatCategoryLabel(category)}
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-muted border border-outline text-label-sm">
+      <CategoryIcon category={category} className="size-3 shrink-0" />
+      <span>{formatCategoryLabel(category)}</span>
     </span>
   );
 }
@@ -29,22 +59,26 @@ export function RoleBadge({ role }: { role: UserRole }) {
 }
 
 export function PushStatusBadge({ status }: { status: PushStatus }) {
-  const map: Record<PushStatus, { label: string; className: string }> = {
+  const map: Record<PushStatus, { label: string; dot: string; className: string }> = {
     enabled: {
       label: "Enabled",
+      dot: "bg-status-done-text",
       className: "bg-status-done-bg text-status-done-text border-status-done-border",
     },
     "not-enabled": {
       label: "Not enabled",
+      dot: "bg-urgency-soon-text",
       className: "bg-urgency-soon-bg text-urgency-soon-text border-urgency-soon-border",
     },
     blocked: {
       label: "Blocked",
+      dot: "bg-status-cancelled-text",
       className:
         "bg-status-cancelled-bg text-status-cancelled-text border-status-cancelled-border",
     },
     unsupported: {
       label: "Unsupported",
+      dot: "bg-urgency-later-text",
       className: "bg-urgency-later-bg text-urgency-later-text border-urgency-later-border",
     },
   };
@@ -52,9 +86,10 @@ export function PushStatusBadge({ status }: { status: PushStatus }) {
   const entry = map[status];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${entry.className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-label-md shrink-0 ${entry.className}`}
     >
-      {entry.label}
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${entry.dot}`} />
+      <span>{entry.label}</span>
     </span>
   );
 }
@@ -67,17 +102,29 @@ export function StatusPill({
   children: React.ReactNode;
 }) {
   const styles = {
-    done: "bg-status-done-bg text-status-done-text border-status-done-border",
-    cancelled:
-      "bg-status-cancelled-bg text-status-cancelled-text border-status-cancelled-border",
-    archived: "bg-urgency-later-bg text-urgency-later-text border-urgency-later-border",
-    active: "bg-primary-container text-primary border-primary/25",
-  };
+    done: {
+      pill: "bg-status-done-bg text-status-done-text border-status-done-border",
+      dot: "bg-status-done-text",
+    },
+    cancelled: {
+      pill: "bg-status-cancelled-bg text-status-cancelled-text border-status-cancelled-border",
+      dot: "bg-status-cancelled-text",
+    },
+    archived: {
+      pill: "bg-urgency-later-bg text-urgency-later-text border-urgency-later-border",
+      dot: "bg-urgency-later-text",
+    },
+    active: {
+      pill: "bg-primary-container text-primary border-primary/25",
+      dot: "bg-primary",
+    },
+  }[variant];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-md ${styles[variant]}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-label-md ${styles.pill}`}
     >
-      {children}
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${styles.dot}`} />
+      <span>{children}</span>
     </span>
   );
 }

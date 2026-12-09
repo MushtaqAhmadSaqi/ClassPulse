@@ -29,7 +29,7 @@ export function NotificationBanner() {
   if (installState.isIosSafari && !installState.isDismissed) {
     return (
       <>
-        <div className="bg-primary-container border border-primary/20 rounded-lg p-3.5 flex items-center justify-between gap-3">
+        <div className="cp-panel bg-primary-container/60 border-primary/25 p-3.5 sm:p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-md bg-surface border border-primary/20 text-primary flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" aria-hidden="true" />
@@ -38,12 +38,12 @@ export function NotificationBanner() {
               <p className="text-label-lg text-on-primary-container">
                 Install ClassPulse for iOS reminders
               </p>
-              <p className="text-body-sm text-on-surface-muted truncate">
+              <p className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
                 Add to your Home Screen to enable 48h, 24h, and 2h alerts.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
             <Button onClick={() => setIosSheetOpen(true)}>
               How to install
             </Button>
@@ -51,9 +51,9 @@ export function NotificationBanner() {
               type="button"
               onClick={dismissIosGuide}
               aria-label="Dismiss iOS install prompt"
-              className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -66,7 +66,7 @@ export function NotificationBanner() {
   }
 
   return (
-    <div className="bg-surface border border-outline rounded-lg p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+    <div className="cp-panel p-3.5 sm:p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
           <BellRing className="w-5 h-5" aria-hidden="true" />
@@ -95,9 +95,9 @@ export function NotificationBanner() {
           type="button"
           onClick={() => setBannerDismissed(true)}
           aria-label="Dismiss notification prompt"
-          className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -19,7 +19,7 @@ import {
   formatDueDatePKT,
   formatShortDateTimePKT,
 } from "@/lib/dates";
-import { CategoryBadge } from "@/components/ui/Badge";
+import { CategoryBadge, CategoryIcon } from "@/components/ui/Badge";
 import { SafeMarkdown } from "@/components/ui/SafeMarkdown";
 import { Button } from "@/components/ui/Button";
 import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
@@ -93,6 +93,7 @@ export function DeadlineDetail({
     );
   }
 
+  const Heading = isModal ? "h2" : "h1";
   const isCancelled = deadline.lifecycle === "cancelled";
   const isDone = completedIds.includes(deadline.id);
   const isReadOnly = cohort.status === "archived" || isOffline;
@@ -164,7 +165,7 @@ export function DeadlineDetail({
         className={
           isModal
             ? "flex flex-col gap-4"
-            : "bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-5"
+            : "cp-panel p-5 sm:p-6 flex flex-col gap-5"
         }
       >
         {/* Badges */}
@@ -184,21 +185,34 @@ export function DeadlineDetail({
         </div>
 
         {/* Title & Course */}
-        <div className="flex flex-col gap-1">
-          <h1
-            className={`${isModal ? "text-headline-md" : "cp-page-title"} [overflow-wrap:anywhere] ${
-              isCancelled || isDone
-                ? "line-through text-on-surface-muted"
-                : "text-on-surface"
+        <div className="flex items-start gap-3">
+          <span
+            className={`hidden sm:grid size-11 shrink-0 place-items-center rounded-md ${
+              isCancelled
+                ? "bg-status-cancelled-bg text-status-cancelled-text"
+                : isDone
+                ? "bg-status-done-bg text-status-done-text"
+                : "bg-primary-container text-primary"
             }`}
           >
-            {deadline.title}
-          </h1>
-          <p className="text-body-md text-on-surface-muted [overflow-wrap:anywhere]">{deadline.course}</p>
+            <CategoryIcon category={deadline.category} className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <Heading
+              className={`${isModal ? "text-headline-md" : "cp-page-title"} [overflow-wrap:anywhere] ${
+                isCancelled || isDone
+                  ? "line-through text-on-surface-muted"
+                  : "text-on-surface"
+              }`}
+            >
+              {deadline.title}
+            </Heading>
+            <p className="text-body-md text-on-surface-muted [overflow-wrap:anywhere]">{deadline.course}</p>
+          </div>
         </div>
 
         {/* Timestamp Container */}
-        <div className="rounded-md border border-outline bg-surface-canvas p-3.5 flex items-center gap-3">
+        <div className="rounded-md border border-outline bg-surface-subtle p-3.5 sm:p-4 flex items-center gap-3">
           <Clock
             className="w-5 h-5 text-primary shrink-0"
             aria-hidden="true"
@@ -256,19 +270,19 @@ export function DeadlineDetail({
         {/* Quick Utility Actions (Calendar & Share Link) */}
         {!isCancelled && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleDownloadIcs}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm bg-surface-canvas border border-outline-control hover:bg-surface-container text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <CalendarPlus className="w-4 h-4 text-primary" aria-hidden="true" />
               <span>Add to calendar (.ics)</span>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleCopyLink}
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-sm bg-surface-canvas border border-outline-control hover:bg-surface-container text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {copiedLink ? (
                 <Check className="w-4 h-4 text-status-done-text" aria-hidden="true" />
@@ -276,7 +290,7 @@ export function DeadlineDetail({
                 <Copy className="w-4 h-4 text-on-surface-muted" aria-hidden="true" />
               )}
               <span>{copiedLink ? "Link copied" : "Copy link"}</span>
-            </button>
+            </Button>
           </div>
         )}
         {isModal && (

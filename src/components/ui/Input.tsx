@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 
 interface BaseFieldProps {
   label: string;
@@ -71,9 +71,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={resolvedType}
             aria-invalid={isInvalid}
             aria-describedby={describedBy}
-            className={`w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${isInvalid
+            className={`w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border transition-colors focus:outline-none focus:ring-2 focus:ring-focus/20 ${isInvalid
               ? "border-status-cancelled-text focus:border-status-cancelled-text"
-              : "border-outline-control focus:border-primary"
+              : "border-outline-control hover:border-on-surface-muted focus:border-primary"
               } ${mono ? "font-mono text-mono-code tracking-wider uppercase" : "text-body-md"} ${isPassword ? "pr-11" : ""
               } ${className}`}
             {...rest}
@@ -98,9 +98,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <span
             id={`${inputId}-error`}
             role="alert"
-            className="text-body-sm text-status-cancelled-text"
+            className="inline-flex items-start gap-1.5 text-body-sm text-status-cancelled-text"
           >
-            {error}
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{error}</span>
           </span>
         )}
       </div>
@@ -161,9 +162,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={inputId}
           aria-invalid={isInvalid}
           aria-describedby={describedBy}
-          className={`w-full px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${isInvalid
+          className={`w-full px-3 py-2.5 rounded-sm bg-surface text-on-surface border text-body-md transition-colors focus:outline-none focus:ring-2 focus:ring-focus/20 ${isInvalid
             ? "border-status-cancelled-text focus:border-status-cancelled-text"
-            : "border-outline-control focus:border-primary"
+            : "border-outline-control hover:border-on-surface-muted focus:border-primary"
             } ${className}`}
           {...rest}
         />
@@ -176,9 +177,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <span
             id={`${inputId}-error`}
             role="alert"
-            className="text-body-sm text-status-cancelled-text"
+            className="inline-flex items-start gap-1.5 text-body-sm text-status-cancelled-text"
           >
-            {error}
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{error}</span>
           </span>
         )}
       </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertCircle, Ban, CheckCircle2, Clock3 } from "lucide-react";
 import {
   formatCountdown,
   getUrgencyBadgeClasses,
@@ -19,16 +20,18 @@ export function CountdownBadge({
 }) {
   if (lifecycle === "cancelled") {
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-status-cancelled-border bg-status-cancelled-bg text-status-cancelled-text text-label-sm">
-        Cancelled
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-status-cancelled-border bg-status-cancelled-bg text-status-cancelled-text text-label-sm">
+        <Ban className="size-3 shrink-0" aria-hidden="true" />
+        <span>Cancelled</span>
       </span>
     );
   }
 
   if (isDone) {
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-status-done-border bg-status-done-bg text-status-done-text text-label-sm">
-        Completed
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-status-done-border bg-status-done-bg text-status-done-text text-label-sm">
+        <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
+        <span>Completed</span>
       </span>
     );
   }
@@ -39,9 +42,11 @@ export function CountdownBadge({
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-label-sm tabular-nums ${classes}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-label-sm tabular-nums ${classes}`}
     >
-      {label}
+      {band === "critical" && <AlertCircle className="size-3 shrink-0" aria-hidden="true" />}
+      {band === "soon" && <Clock3 className="size-3 shrink-0" aria-hidden="true" />}
+      <span>{label}</span>
     </span>
   );
 }

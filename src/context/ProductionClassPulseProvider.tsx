@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, WifiOff } from "lucide-react";
 import { ClassPulseContext, type ClassPulseContextValue, type CreateClassPayload, type CreateDeadlinePayload } from "@/context/ClassPulseContext";
 import { type AppState, mapClass, mapDeadline } from "@/lib/appState";
 import { DEFAULT_PREFERENCES } from "@/lib/seedData";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import { clearOfflineIdentity, readOfflineIdentity, saveOfflineIdentity } from "@/lib/pwa/offlineSession";
+import { Button } from "@/components/ui/Button";
+import { ToastRegion } from "@/components/ui/ToastRegion";
 import type { CohortClass, NotificationActivityItem, NotificationPreferences, PushStatus, ToastMessage, UserProfile } from "@/types";
 
 const NO_CLASS: CohortClass = { id: "", name: "No class joined", department: "", semester: "", inviteCode: "", status: "active", ownerId: "", createdAt: "" };
@@ -269,26 +272,54 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     refreshSession: refresh,
   };
 
-  if (loadError && !data) return <main className="max-w-lg mx-auto p-6 flex flex-col gap-4"><h1 className="cp-page-title">Unable to connect to ClassPulse</h1><p role="alert">{loadError}</p><button className="min-h-[44px] text-primary" onClick={() => void refresh()}>Try again</button><a href="/login">Sign in</a></main>;
-  return <ClassPulseContext.Provider value={value}>{children}
-    {loadError && <div role="alert" className="fixed top-0 inset-x-0 z-[80] bg-surface p-3 border border-outline">Could not refresh class data. Showing the last successful update.</div>}
-    <div aria-live="polite" className="fixed bottom-20 right-4 z-[90] flex flex-col gap-2 max-w-[340px]">
-      {toasts.map(toast => {
-        const borderClass = toast.variant === "error"
-          ? "border-status-cancelled-border"
-          : toast.variant === "success"
-            ? "border-status-done-border"
-            : toast.variant === "warning"
-              ? "border-warning-border"
-              : "border-outline";
-        return (
-          <div key={toast.id} className={`bg-surface border ${borderClass} rounded-md p-4 shadow-lg`}>
-            <p className="text-label-lg text-on-surface">{toast.title}</p>
-            {toast.description && <p className="text-body-sm text-on-surface-muted">{toast.description}</p>}
-            <button aria-label="Dismiss notification" className="min-h-[44px] text-primary" onClick={() => value.dismissToast(toast.id)}>Dismiss</button>
+  if (loadError && !data) {
+    return (
+      <main className="min-h-dvh flex items-center justify-center p-4">
+        <div className="cp-panel max-w-md w-full p-6 sm:p-7 text-center flex flex-col items-center gap-4">
+          <div className="grid size-12 place-items-center rounded-lg border border-status-cancelled-border bg-status-cancelled-bg text-status-cancelled-text">
+            <WifiOff className="size-6" aria-hidden="true" />
           </div>
-        );
-      })}
-    </div>
-  </ClassPulseContext.Provider>;
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-headline-md text-on-surface">Unable to connect to ClassPulse</h1>
+            <p role="alert" className="text-body-sm text-on-surface-muted">{loadError}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 w-full pt-1">
+            <Button onClick={() => void refresh()}>Try again</Button>
+            <a
+              href="/login"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-outline-control bg-surface px-4 py-2 text-label-lg text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              Sign in
+            </a>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  return (
+    <ClassPulseContext.Provider value={value}>
+      {children}
+      {loadError && (
+        <div
+          role="alert"
+          className="fixed top-0 inset-x-0 z-[80] bg-warning-banner-bg text-warning-banner-text border-b-2 border-warning-border px-4 py-1.5 flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+            <span className="text-label-md">
+              Could not refresh class data. Showing the last successful update.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="inline-flex min-h-[44px] items-center px-2.5 rounded-sm text-label-md font-semibold underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <ToastRegion toasts={toasts} onDismiss={value.dismissToast} />
+    </ClassPulseContext.Provider>
+  );
 }

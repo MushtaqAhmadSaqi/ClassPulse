@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import type { AssessmentCategory, Deadline } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { useAssignments } from "@/hooks/useAssignments";
@@ -10,12 +10,14 @@ import { ASSESSMENT_CATEGORIES, validateDeadlineInput } from "@/lib/validation/a
 import {
   combinePKTDateTimeToIso,
   formatCategoryLabel,
+  formatCountdown,
   formatDueDatePKT,
   toPKTDateInputValue,
   toPKTTimeInputValue,
 } from "@/lib/dates";
 import { Modal } from "@/components/ui/Modal";
 import { Input, Textarea } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 
 function AddDeadlineModalContent({
@@ -26,7 +28,7 @@ function AddDeadlineModalContent({
   editingDeadline: Deadline | null;
 }) {
   const { classes } = useClassPulse();
-  const { activeClass, courses, createDeadline, updateDeadline } = useAssignments();
+  const { activeClass, courses, nowMs, createDeadline, updateDeadline } = useAssignments();
   const targetClass = editingDeadline
     ? (classes.find((c) => c.id === editingDeadline.classId) ?? activeClass)
     : activeClass;
@@ -227,9 +229,13 @@ function AddDeadlineModalContent({
         className="p-5 flex flex-col gap-4"
       >
         {submitError && (
-          <p role="alert" className="rounded-md border-2 border-status-cancelled-text bg-status-cancelled-bg p-3 text-body-sm text-status-cancelled-text">
-            {submitError}
-          </p>
+          <div
+            role="alert"
+            className="rounded-md border-2 border-status-cancelled-text bg-status-cancelled-bg p-3 text-body-sm text-status-cancelled-text flex items-start gap-2"
+          >
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{submitError}</span>
+          </div>
         )}
         {isEdit && dueDateChangedOnEdit && (
           <div
@@ -260,47 +266,37 @@ function AddDeadlineModalContent({
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor="dl-course" className="text-label-md text-on-surface">
-              Course
-            </label>
-            <select
-              id="dl-course"
-              value={courseOption}
-              aria-invalid={courseOption !== "__CUSTOM__" && Boolean(errors.course)}
-              aria-describedby={courseOption !== "__CUSTOM__" && errors.course ? `${formId}-course-error` : undefined}
-              onChange={(e) => {
-                setCourseOption(e.target.value);
-                setErrors((prev) => ({ ...prev, course: "" }));
-              }}
-              className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              {courses.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value="__CUSTOM__">Custom course...</option>
-            </select>
-          </div>
+          <Select
+            id="dl-course"
+            label="Course"
+            value={courseOption}
+            aria-invalid={courseOption !== "__CUSTOM__" && Boolean(errors.course)}
+            aria-describedby={courseOption !== "__CUSTOM__" && errors.course ? `${formId}-course-error` : undefined}
+            onChange={(e) => {
+              setCourseOption(e.target.value);
+              setErrors((prev) => ({ ...prev, course: "" }));
+            }}
+          >
+            {courses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+            <option value="__CUSTOM__">Custom course...</option>
+          </Select>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="dl-category" className="text-label-md text-on-surface">
-              Type
-            </label>
-            <select
-              id="dl-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as AssessmentCategory)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-sm bg-surface text-on-surface border border-outline-control text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              {ASSESSMENT_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {formatCategoryLabel(cat)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="dl-category"
+            label="Type"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as AssessmentCategory)}
+          >
+            {ASSESSMENT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {formatCategoryLabel(cat)}
+              </option>
+            ))}
+          </Select>
         </div>
 
         {courseOption === "__CUSTOM__" && (
@@ -322,9 +318,9 @@ function AddDeadlineModalContent({
           </span>
         )}
 
-        <fieldset className="flex min-w-0 flex-col gap-1.5 rounded-md border border-outline bg-surface-canvas p-3">
+        <fieldset className="flex min-w-0 flex-col gap-2 rounded-md border border-outline bg-surface-subtle p-3.5">
           <legend className="px-1 text-label-md">Deadline</legend>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="Due date"
               type="date"
@@ -354,9 +350,10 @@ function AddDeadlineModalContent({
             <span
               id={`${formId}-due-at-error`}
               role="alert"
-              className="text-body-sm text-status-cancelled-text"
+              className="inline-flex items-start gap-1.5 text-body-sm text-status-cancelled-text"
             >
-              {errors.dueAt}
+              <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errors.dueAt}</span>
             </span>
           ) : (
             combinedIso && (
@@ -365,6 +362,9 @@ function AddDeadlineModalContent({
                 className="text-body-sm text-on-surface-muted tabular-nums"
               >
                 {formatDueDatePKT(combinedIso)}
+                {new Date(combinedIso).getTime() > nowMs
+                  ? ` · ${formatCountdown(combinedIso, nowMs)}`
+                  : ""}
               </span>
             )
           )}
@@ -399,7 +399,13 @@ function AddDeadlineModalContent({
         />
 
         {!isEdit && (
-          <label className="flex items-center justify-between gap-3 p-3.5 rounded-lg bg-surface-container border border-outline cursor-pointer min-h-[56px]">
+          <label
+            className={`flex items-center justify-between gap-3 p-3.5 rounded-lg border cursor-pointer min-h-[56px] transition-colors ${
+              notifyImmediately
+                ? "border-primary/40 bg-primary-container/40"
+                : "border-outline bg-surface-subtle"
+            }`}
+          >
             <div className="flex flex-col">
               <span className="text-label-lg text-on-surface">
                 Notify class now
@@ -412,7 +418,7 @@ function AddDeadlineModalContent({
               type="checkbox"
               checked={notifyImmediately}
               onChange={(e) => setNotifyImmediately(e.target.checked)}
-              className="w-5 h-5 rounded accent-primary border border-outline-control"
+              className="w-5 h-5 rounded accent-primary border border-outline-control shrink-0"
             />
           </label>
         )}

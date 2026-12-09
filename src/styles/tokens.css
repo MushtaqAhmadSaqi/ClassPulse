@@ -1,147 +1,162 @@
 :root {
   color-scheme: light;
+  /* The logo keeps its identity across themes; surrounding text follows the theme. */
+  --cp-brand-fill: #4939BB;
+  --cp-brand-ink: #FFFFFF;
   /* Surfaces & Canvas */
-  --cp-surface-canvas: #F6F7FC;
+  --cp-surface-canvas: #F4F6FB;
   --cp-surface: #FFFFFF;
-  --cp-surface-container: #EDF0F8;
+  --cp-surface-subtle: #F8F9FD;
+  --cp-surface-container: #EAEFF8;
 
   /* Ink & Borders */
-  --cp-on-surface: #192139;
-  --cp-on-surface-muted: #4E5973;
-  --cp-outline: #DCE1EF;
-  --cp-outline-strong: #BAC3DB;
-  --cp-outline-control: #6D7892;
-  --cp-focus: #4D3CCF;
+  --cp-on-surface: #141B2D;
+  --cp-on-surface-muted: #4A556E;
+  --cp-outline: #DCE2F0;
+  --cp-outline-strong: #BCC6DD;
+  --cp-outline-control: #68748F;
+  --cp-focus: #4635C6;
 
   /* Selective Liquid Glass & Acrylic Materials */
-  --cp-glass-bg: rgba(255, 255, 255, 0.95);
-  --cp-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --cp-glass-shadow: 0 -2px 16px rgba(32, 41, 34, 0.07);
-  --cp-nav-active-inset: inset 0 1px 1px rgba(32, 41, 34, 0.08);
-  --cp-acrylic-bg: rgba(246, 247, 252, 0.97);
-  --cp-acrylic-solid: #F6F7FC;
-  --cp-acrylic-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  --cp-scrim: rgba(32, 41, 34, 0.4);
-  --cp-welcome-tile-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  --cp-welcome-tile-shadow: 0 4px 12px rgba(32, 41, 34, 0.08);
+  --cp-glass-bg: rgba(255, 255, 255, 0.88);
+  --cp-glass-border: rgba(220, 226, 240, 0.9);
+  --cp-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --cp-glass-shadow: 0 8px 24px rgba(20, 27, 45, 0.08), 0 1px 3px rgba(20, 27, 45, 0.05);
+  --cp-glass-header-shadow: 0 1px 0 rgba(20, 27, 45, 0.05), 0 4px 14px rgba(20, 27, 45, 0.04);
+  --cp-nav-active-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 2px rgba(70, 53, 198, 0.12);
+  --cp-acrylic-bg: rgba(244, 246, 251, 0.92);
+  --cp-acrylic-solid: #F4F6FB;
+  --cp-acrylic-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --cp-scrim: rgba(20, 27, 45, 0.44);
+  --cp-welcome-tile-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --cp-welcome-tile-shadow: 0 10px 28px rgba(70, 53, 198, 0.08), 0 2px 6px rgba(20, 27, 45, 0.05);
 
   /* Brand indigo and warm accent */
-  --cp-primary: #4939BB;
-  --cp-accent: #A65339;
-  --cp-accent-container: #F8EDE5;
+  --cp-primary: #4635C6;
+  --cp-accent: #9E4B32;
+  --cp-accent-container: #F9EDE6;
   --cp-on-primary: #FFFFFF;
-  --cp-primary-hover: #3B2DA3;
-  --cp-primary-pressed: #322687;
-  --cp-primary-container: #EDEAFF;
-  --cp-on-primary-container: #403095;
+  --cp-primary-hover: #3929AE;
+  --cp-primary-pressed: #2E2092;
+  --cp-primary-container: #EDEAFE;
+  --cp-on-primary-container: #332494;
 
   --cp-content-width: 66rem;
   --cp-public-width: 72rem;
   --cp-sidebar-width: 15rem;
   --cp-gutter: clamp(1rem, 3vw, 2rem);
   --cp-section-gap: clamp(1rem, 2vw, 1.5rem);
-  --cp-shadow-card: 0 2px 10px rgba(25, 33, 57, 0.045);
+  --cp-shadow-sm: 0 1px 2px rgba(20, 27, 45, 0.05);
+  --cp-shadow-card: 0 1px 2px rgba(20, 27, 45, 0.04), 0 4px 12px rgba(20, 27, 45, 0.035);
+  --cp-shadow-card-hover: 0 3px 8px rgba(20, 27, 45, 0.06), 0 10px 24px rgba(20, 27, 45, 0.065);
+  --cp-hero-glow: radial-gradient(70% 55% at 72% 18%, rgba(70, 53, 198, 0.09), transparent 68%), radial-gradient(45% 45% at 18% 82%, rgba(158, 75, 50, 0.06), transparent 70%);
 
   /* Urgency Bands */
-  --cp-urgency-critical-bg: #F8E7EA;
-  --cp-urgency-critical-text: #A02948;
-  --cp-urgency-critical-border: #E9BFC8;
+  --cp-urgency-critical-bg: #FCECEF;
+  --cp-urgency-critical-text: #9F1E3F;
+  --cp-urgency-critical-border: #EBBCC7;
 
-  --cp-urgency-soon-bg: #F9EDDC;
-  --cp-urgency-soon-text: #80501F;
-  --cp-urgency-soon-border: #E9CC9E;
+  --cp-urgency-soon-bg: #FCF0DF;
+  --cp-urgency-soon-text: #7D4B16;
+  --cp-urgency-soon-border: #E7C89A;
 
-  --cp-urgency-upcoming-bg: #F5F0E2;
-  --cp-urgency-upcoming-text: #715929;
-  --cp-urgency-upcoming-border: #E4D7B7;
+  --cp-urgency-upcoming-bg: #EDF3FC;
+  --cp-urgency-upcoming-text: #1F4B99;
+  --cp-urgency-upcoming-border: #C2D5F4;
 
-  --cp-urgency-later-bg: #ECEEE7;
-  --cp-urgency-later-text: #525B50;
-  --cp-urgency-later-border: #D2D7CD;
+  --cp-urgency-later-bg: #EEF1F6;
+  --cp-urgency-later-text: #475266;
+  --cp-urgency-later-border: #CFD6E3;
 
   /* Status Semantics */
-  --cp-status-done-bg: #E9F2E7;
-  --cp-status-done-text: #2C624D;
-  --cp-status-done-border: #B6CDBB;
+  --cp-status-done-bg: #E8F5EE;
+  --cp-status-done-text: #1D6347;
+  --cp-status-done-border: #B3DBC5;
 
-  --cp-status-cancelled-bg: #FAEDEF;
-  --cp-status-cancelled-text: #9A293B;
-  --cp-status-cancelled-border: #E6B8C1;
-  --cp-status-cancelled-hover: #F5DCE1;
+  --cp-status-cancelled-bg: #FCECEF;
+  --cp-status-cancelled-text: #9A2136;
+  --cp-status-cancelled-border: #E8B8C2;
+  --cp-status-cancelled-hover: #F6D9DF;
 
-  --cp-warning-banner-bg: #F9EDDC;
-  --cp-warning-banner-text: #74471D;
-  --cp-warning-border: #98612D;
+  --cp-warning-banner-bg: #FCF0DF;
+  --cp-warning-banner-text: #744516;
+  --cp-warning-border: #9E6324;
 
   /* Radii */
-  --cp-radius-sm: 8px;
-  --cp-radius-md: 12px;
-  --cp-radius-lg: 16px;
-  --cp-radius-xl: 20px;
+  --cp-radius-sm: 10px;
+  --cp-radius-md: 14px;
+  --cp-radius-lg: 18px;
+  --cp-radius-xl: 22px;
   --cp-radius-full: 9999px;
 
   /* Motion */
-  --cp-duration-state: 120ms;
+  --cp-duration-state: 140ms;
   --cp-duration-enter: 200ms;
   --cp-duration-exit: 150ms;
   --cp-ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --cp-ease-exit: cubic-bezier(0.3, 0, 1, 1);
 
   /* Overlay Elevation */
-  --cp-shadow-overlay: 0 12px 32px rgba(32, 41, 34, 0.14);
+  --cp-shadow-overlay: 0 14px 36px rgba(20, 27, 45, 0.16), 0 2px 8px rgba(20, 27, 45, 0.06);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --cp-surface-canvas: #111522;
-  --cp-surface: #191F30;
-  --cp-surface-container: #232B42;
-  --cp-on-surface: #F3F4FF;
-  --cp-on-surface-muted: #B6C0D9;
-  --cp-outline: #353F59;
-  --cp-outline-strong: #586481;
-  --cp-outline-control: #8290AE;
-  --cp-focus: #C4B8FF;
-  --cp-glass-bg: rgba(25, 31, 48, 0.95);
-  --cp-glass-highlight: inset 0 1px 0 rgba(188, 228, 210, 0.1);
-  --cp-glass-shadow: 0 -2px 16px rgba(0, 0, 0, 0.32);
-  --cp-nav-active-inset: inset 0 1px 0 rgba(188, 228, 210, 0.12);
-  --cp-acrylic-bg: rgba(35, 43, 66, 0.97);
-  --cp-acrylic-solid: #232B42;
-  --cp-acrylic-highlight: inset 0 1px 0 rgba(188, 228, 210, 0.08);
-  --cp-scrim: rgba(0, 0, 0, 0.64);
-  --cp-welcome-tile-highlight: inset 0 1px 0 rgba(188, 228, 210, 0.08);
-  --cp-welcome-tile-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  --cp-primary: #C4B8FF;
-  --cp-accent: #F2A48D;
-  --cp-accent-container: #412C25;
-  --cp-on-primary: #251853;
-  --cp-primary-hover: #D5CBFF;
-  --cp-primary-pressed: #AA97FB;
-  --cp-primary-container: #2E2754;
-  --cp-on-primary-container: #D9D0FF;
-  --cp-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.15);
-  --cp-urgency-critical-bg: #351E28;
-  --cp-urgency-critical-text: #FFC0CE;
-  --cp-urgency-critical-border: #795361;
-  --cp-urgency-soon-bg: #3C3020;
-  --cp-urgency-soon-text: #F6D293;
-  --cp-urgency-soon-border: #7B6542;
-  --cp-urgency-upcoming-bg: #343024;
-  --cp-urgency-upcoming-text: #ECCD99;
-  --cp-urgency-upcoming-border: #746646;
-  --cp-urgency-later-bg: #2B312D;
-  --cp-urgency-later-text: #CAD2C9;
-  --cp-urgency-later-border: #5D695F;
-  --cp-status-done-bg: #263A30;
-  --cp-status-done-text: #AFE0BD;
-  --cp-status-done-border: #567B65;
-  --cp-status-cancelled-bg: #3D2729;
-  --cp-status-cancelled-text: #FFB7BF;
-  --cp-status-cancelled-border: #87565E;
-  --cp-status-cancelled-hover: #523238;
-  --cp-warning-banner-bg: #3C3020;
-  --cp-warning-banner-text: #F6D293;
-  --cp-warning-border: #B08B54;
-  --cp-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --cp-surface-canvas: #0E121E;
+  --cp-surface: #161C2D;
+  --cp-surface-subtle: #1B2338;
+  --cp-surface-container: #222B43;
+  --cp-on-surface: #F2F4FC;
+  --cp-on-surface-muted: #B0BCD6;
+  --cp-outline: #2D3854;
+  --cp-outline-strong: #4A587A;
+  --cp-outline-control: #8493B3;
+  --cp-focus: #BFAFFF;
+  --cp-glass-bg: rgba(22, 28, 45, 0.90);
+  --cp-glass-border: rgba(45, 56, 84, 0.9);
+  --cp-glass-highlight: inset 0 1px 0 rgba(220, 228, 255, 0.09);
+  --cp-glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --cp-glass-header-shadow: 0 1px 0 rgba(220, 228, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.28);
+  --cp-nav-active-inset: inset 0 1px 0 rgba(220, 228, 255, 0.14);
+  --cp-acrylic-bg: rgba(28, 35, 55, 0.93);
+  --cp-acrylic-solid: #1C2337;
+  --cp-acrylic-highlight: inset 0 1px 0 rgba(220, 228, 255, 0.08);
+  --cp-scrim: rgba(4, 7, 15, 0.68);
+  --cp-welcome-tile-highlight: inset 0 1px 0 rgba(220, 228, 255, 0.09);
+  --cp-welcome-tile-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  --cp-primary: #BFAFFF;
+  --cp-accent: #F3A68F;
+  --cp-accent-container: #3E2720;
+  --cp-on-primary: #1C1247;
+  --cp-primary-hover: #D3C8FF;
+  --cp-primary-pressed: #A894FA;
+  --cp-primary-container: #2A2352;
+  --cp-on-primary-container: #DDD4FF;
+  --cp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --cp-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(220, 228, 255, 0.04);
+  --cp-shadow-card-hover: 0 6px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(220, 228, 255, 0.07);
+  --cp-hero-glow: radial-gradient(70% 55% at 72% 18%, rgba(191, 175, 255, 0.10), transparent 68%), radial-gradient(45% 45% at 18% 82%, rgba(243, 166, 143, 0.07), transparent 70%);
+  --cp-urgency-critical-bg: #361B26;
+  --cp-urgency-critical-text: #FFC2D0;
+  --cp-urgency-critical-border: #7D4A5B;
+  --cp-urgency-soon-bg: #3B2D1B;
+  --cp-urgency-soon-text: #F9D596;
+  --cp-urgency-soon-border: #7F623B;
+  --cp-urgency-upcoming-bg: #1D2C49;
+  --cp-urgency-upcoming-text: #ADCFFF;
+  --cp-urgency-upcoming-border: #466396;
+  --cp-urgency-later-bg: #252D3D;
+  --cp-urgency-later-text: #C7D0E0;
+  --cp-urgency-later-border: #525E75;
+  --cp-status-done-bg: #1D372B;
+  --cp-status-done-text: #AAE2BF;
+  --cp-status-done-border: #477A60;
+  --cp-status-cancelled-bg: #3B2027;
+  --cp-status-cancelled-text: #FFB8C2;
+  --cp-status-cancelled-border: #854D59;
+  --cp-status-cancelled-hover: #4F2B34;
+  --cp-warning-banner-bg: #3B2D1B;
+  --cp-warning-banner-text: #F9D596;
+  --cp-warning-border: #B38A4E;
+  --cp-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.54);
 }

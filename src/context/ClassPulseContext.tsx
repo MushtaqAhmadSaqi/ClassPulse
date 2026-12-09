@@ -32,6 +32,7 @@ import {
 import { generateInviteCode, normalizeInviteCode } from "@/lib/validation/classes";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import { ProductionClassPulseProvider } from "@/context/ProductionClassPulseProvider";
+import { ToastRegion } from "@/components/ui/ToastRegion";
 
 const STORAGE_KEY = "classpulse_app_state_v1";
 const INITIAL_SSR_NOW_MS = Date.UTC(2027, 2, 10, 9, 0, 0);
@@ -1052,47 +1053,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
   return (
     <ClassPulseContext.Provider value={value}>
       {children}
-      <div
-        aria-live="polite"
-        aria-atomic="true"
-        className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-6 right-4 z-[70] flex flex-col gap-2 max-w-[340px] w-[calc(100vw-2rem)] pointer-events-none"
-      >
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className="pointer-events-auto cp-animate-sheet bg-surface text-on-surface rounded-md px-4 py-3 shadow-[var(--cp-shadow-overlay)] border border-outline-control flex items-center justify-between gap-3"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-label-lg text-on-surface truncate">{toast.title}</p>
-              {toast.description && (
-                <p className="text-body-sm text-on-surface-muted truncate">{toast.description}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {toast.actionLabel && toast.onAction && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast.onAction?.();
-                    dismissToast(toast.id);
-                  }}
-                  className="min-h-[44px] px-2.5 py-1.5 rounded-sm bg-primary-container hover:bg-surface-container text-primary text-label-md font-semibold transition-colors"
-                >
-                  {toast.actionLabel}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
-                className="size-11 rounded-sm text-on-surface-muted hover:text-on-surface"
-              >
-                ×
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </ClassPulseContext.Provider>
   );
 }

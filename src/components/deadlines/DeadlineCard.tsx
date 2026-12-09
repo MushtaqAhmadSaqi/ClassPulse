@@ -2,10 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { ClipboardList, Clock3, ExternalLink, Pencil } from "lucide-react";
+import { Clock3, ExternalLink, Pencil } from "lucide-react";
 import type { Deadline } from "@/types";
-import { formatDueDatePKT } from "@/lib/dates";
-import { CategoryBadge } from "@/components/ui/Badge";
+import { formatDueDatePKT, getUrgencyBand } from "@/lib/dates";
+import { CategoryBadge, CategoryIcon } from "@/components/ui/Badge";
 import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
 import { CompletionToggle } from "@/components/deadlines/CompletionToggle";
 
@@ -30,17 +30,34 @@ export function DeadlineCard({
 }) {
   const isCancelled = deadline.lifecycle === "cancelled";
   const Title = featured ? "h2" : "h3";
+  const band = getUrgencyBand(deadline.dueAt, nowMs);
+
+  const leftAccent = featured
+    ? "border-l-[3px] border-l-primary"
+    : !isCancelled && !isDone && band === "critical"
+    ? "border-l-[3px] border-l-urgency-critical-text"
+    : !isCancelled && !isDone && band === "soon"
+    ? "border-l-[3px] border-l-urgency-soon-text"
+    : "";
 
   return (
     <article
-      className={`cp-panel flex min-w-0 items-start justify-between gap-2.5 transition-colors duration-[var(--cp-duration-state)] ${
+      className={`cp-panel cp-card-interactive flex min-w-0 items-start justify-between gap-3 ${leftAccent} ${
         featured
-          ? "cp-focus-card border-l-[3px] border-l-primary p-4 sm:p-5"
-          : "p-3.5 hover:border-outline-control sm:p-4"
+          ? "cp-focus-card p-4 hover:shadow-[var(--cp-shadow-card-hover)] sm:p-5"
+          : "p-3.5 hover:border-outline-strong hover:shadow-[var(--cp-shadow-card-hover)] focus-within:border-primary/60 sm:p-4"
       }`}
     >
-      <span className="hidden size-10 shrink-0 place-items-center rounded-md bg-primary-container text-primary sm:grid">
-        <ClipboardList size={19} aria-hidden="true" />
+      <span
+        className={`hidden size-10 shrink-0 place-items-center rounded-md sm:grid ${
+          isCancelled
+            ? "bg-status-cancelled-bg text-status-cancelled-text"
+            : isDone
+            ? "bg-status-done-bg text-status-done-text"
+            : "bg-primary-container text-primary"
+        }`}
+      >
+        <CategoryIcon category={deadline.category} className="size-[19px]" />
       </span>
       <Link
         href={`/dashboard/deadlines/${deadline.id}`}
@@ -61,13 +78,19 @@ export function DeadlineCard({
 
         <time
           dateTime={deadline.dueAt}
-          className={`inline-flex items-start gap-1.5 tabular-nums ${featured ? "text-body-md text-on-surface" : "text-body-sm text-on-surface-muted"}`}
+          className={`inline-flex items-start gap-1.5 tabular-nums ${
+            featured
+              ? "text-body-md font-medium text-on-surface"
+              : isDone || isCancelled
+              ? "text-body-sm text-on-surface-muted"
+              : "text-body-sm font-medium text-on-surface"
+          }`}
         >
           <Clock3 className="mt-0.5 size-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
           {formatDueDatePKT(deadline.dueAt)}
         </time>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-0.5">
           <span className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
             {deadline.course}
           </span>
@@ -78,6 +101,11 @@ export function DeadlineCard({
             isDone={isDone}
             lifecycle={deadline.lifecycle}
           />
+          {deadline.schedulingRevision > 1 && !isCancelled && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-sm text-on-surface-muted">
+              Updated
+            </span>
+          )}
           {deadline.portalUrl && !isCancelled && (
             <span className="inline-flex items-center gap-1 text-label-sm text-on-surface-muted">
               <ExternalLink className="size-3" aria-hidden="true" />
@@ -85,7 +113,6 @@ export function DeadlineCard({
             </span>
           )}
         </div>
-
       </Link>
 
       {!readOnly && !isCancelled && (
@@ -96,7 +123,7 @@ export function DeadlineCard({
               onClick={() => onEdit(deadline)}
               aria-label={`Edit ${deadline.title}`}
               title="Edit deadline"
-              className="hidden sm:inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm border border-outline-control bg-surface text-on-surface-muted hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="hidden sm:inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm border border-outline-control bg-surface text-on-surface-muted hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <Pencil className="w-4 h-4" aria-hidden="true" />
             </button>
