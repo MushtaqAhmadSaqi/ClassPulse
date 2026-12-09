@@ -79,6 +79,8 @@ export function AuthForm({
       ? "Google sign-in is not enabled yet. Please sign in with your email and password."
       : /email not confirmed/i.test(raw)
       ? "Your account is still waiting for Class Admin approval. You will be added shortly — please try signing in again once approved."
+      : /failed to fetch|load failed|networkerror/i.test(raw)
+      ? "Network error — unable to reach ClassPulse. Please check your internet connection and try again."
       : raw;
     setErrors({ form: message });
   };
@@ -100,11 +102,23 @@ export function AuthForm({
     setErrors({});
     try {
       if (showDemoControls) { signInWithEmail(parsed.data.email); router.push(nextPath); return; }
-      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword({
-        email: parsed.data.email.trim().toLowerCase(),
-        password: parsed.data.password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: parsed.data.email.trim().toLowerCase(),
+          password: parsed.data.password,
+        }),
       });
-      if (error) throw error;
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          typeof result.error === "string"
+            ? result.error
+            : "Unable to sign in. Please try again."
+        );
+      }
       finishSignIn(nextPath);
     } catch (error) { authError(error); } finally { setBusy(false); }
   };
@@ -166,8 +180,20 @@ export function AuthForm({
     setErrors({});
     try {
       if (!showDemoControls) {
-        const { error } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
-        if (error) throw error;
+        const response = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: parsed.data.email.trim().toLowerCase() }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            typeof result.error === "string"
+              ? result.error
+              : "Unable to send recovery email. Please try again."
+          );
+        }
       }
       setInfoMessage(
         `If an account exists for ${parsed.data.email}, we sent a password recovery link.`
@@ -192,8 +218,20 @@ export function AuthForm({
     setErrors({});
     try {
       if (!showDemoControls) {
-        const { error } = await getSupabaseBrowserClient().auth.updateUser({ password: parsed.data.password });
-        if (error) throw error;
+        const response = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed.data),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            typeof result.error === "string"
+              ? result.error
+              : "Unable to update password. Please try again."
+          );
+        }
       }
       pushToast({
         title: "Password updated",

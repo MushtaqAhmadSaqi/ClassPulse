@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { POST as publish } from "@/app/api/assignments/route";
+import { POST as loginRoute } from "@/app/api/auth/login/route";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { PATCH as updateClass } from "@/app/api/classes/[classId]/route";
 import { DELETE as declinePending, GET as listPending, POST as approvePending } from "@/app/api/classes/[classId]/pending/route";
@@ -8,9 +9,9 @@ import { POST as dispatch } from "@/app/api/notifications/dispatch/route";
 import { GET as callback } from "@/app/auth/callback/route";
 import { GET as confirm } from "@/app/auth/confirm/route";
 import { POST as join } from "@/app/api/classes/join/route";
-const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), dispatchJobs: vi.fn(), rpc: vi.fn(), worker: vi.fn(), from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), membership: vi.fn(), publishAssignment: vi.fn(), dispatchJobs: vi.fn(), rpc: vi.fn(), worker: vi.fn(), from: vi.fn(), signInWithPassword: vi.fn() }));
 vi.mock("@/lib/server/session", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/server/session")>(), getAuthenticatedSessionUser: mocks.user }));
-vi.mock("@/lib/server/supabaseServer", () => ({ isSupabaseConfigured: () => true, createSupabaseServerClient: async () => ({ rpc: mocks.rpc, from: mocks.from }) }));
+vi.mock("@/lib/server/supabaseServer", () => ({ isSupabaseConfigured: () => true, createSupabaseServerClient: async () => ({ rpc: mocks.rpc, from: mocks.from, auth: { signInWithPassword: mocks.signInWithPassword } }) }));
 vi.mock("@/lib/server/supabaseWorker", () => ({ createSupabaseWorkerClient: mocks.worker }));
 vi.mock("@/lib/server/assignments", () => ({ listClassAssignments: vi.fn(), publishAssignment: mocks.publishAssignment }));
 vi.mock("@/lib/server/notificationDispatch", () => ({ dispatchPendingNotificationJobs: mocks.dispatchJobs }));
@@ -208,5 +209,42 @@ describe("API authorization boundaries", () => {
     const silentRes = await publish(request({ ...payload(), notifyImmediately: false }));
     expect(silentRes.status).toBe(201);
     expect(mocks.dispatchJobs).not.toHaveBeenCalled();
+  });
+
+  it("handles POST /api/auth/login via same-origin server client and maps unconfirmed accounts to 403", async () => {
+    mocks.signInWithPassword.mockResolvedValueOnce({ error: new Error("Email not confirmed") });
+    const pendingRes = await loginRoute(
+      new Request("https://app.test.invalid/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "Friend@Test.Invalid", password: "password123" }),
+      })
+    );
+    expect(pendingRes.status).toBe(403);
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({
+      email: "friend@test.invalid",
+      password: "password123",
+    });
+
+    mocks.signInWithPassword.mockResolvedValueOnce({ error: new Error("Invalid login credentials") });
+    const badRes = await loginRoute(
+      new Request("https://app.test.invalid/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "friend@test.invalid", password: "wrong-password" }),
+      })
+    );
+    expect(badRes.status).toBe(401);
+
+    mocks.signInWithPassword.mockResolvedValueOnce({ error: null });
+    const okRes = await loginRoute(
+      new Request("https://app.test.invalid/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "Friend@Test.Invalid", password: "password123" }),
+      })
+    );
+    expect(okRes.status).toBe(200);
+    expect(await okRes.json()).toEqual({ signedIn: true });
   });
 });
