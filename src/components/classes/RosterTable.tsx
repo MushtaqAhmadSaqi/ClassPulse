@@ -67,7 +67,7 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
   };
 
   return (
-    <section className="bg-surface border border-outline rounded-md overflow-hidden">
+    <section className="cp-panel overflow-hidden">
       <div className="px-5 py-4 border-b border-outline flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-title-md text-on-surface">

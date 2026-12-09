@@ -46,10 +46,10 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="cp-content cp-page cp-stack">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="cp-page-title">
               Class administration
             </h1>
@@ -57,7 +57,7 @@ export default function AdminPage() {
               {isArchived ? "Archived" : "Active"}
             </StatusPill>
           </div>
-          <p className="text-body-sm text-on-surface-muted [overflow-wrap:anywhere]">
+          <p className="mt-2 text-body-md text-on-surface-muted [overflow-wrap:anywhere]">
             {activeClass.name} · {activeClass.department} ·{" "}
             {activeClass.semester}
           </p>
@@ -69,8 +69,8 @@ export default function AdminPage() {
         </Button>
       </header>
 
+      <PendingApprovalsPanel key={activeClass.id} />
       <InvitePanel showRotate />
-      <PendingApprovalsPanel />
       <RosterTable isAdminView />
       <ClassActions />
 

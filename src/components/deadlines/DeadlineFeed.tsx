@@ -34,7 +34,7 @@ const emptyViews = {
 };
 
 export function DeadlineFeed() {
-  const { hydrated, isOffline, currentUser, activeMembers } = useClassPulse();
+  const { hydrated, isOffline, currentUser, activeMembers, activeClass } = useClassPulse();
   if (hydrated && isOffline) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
@@ -55,7 +55,7 @@ export function DeadlineFeed() {
       </div>
     );
   }
-  return hydrated ? <LoadedDeadlineFeed /> : <DeadlineFeedLoading />;
+  return hydrated ? <LoadedDeadlineFeed key={activeClass.id} /> : <DeadlineFeedLoading />;
 }
 
 function LoadedDeadlineFeed() {
@@ -135,13 +135,14 @@ function LoadedDeadlineFeed() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[60rem] flex-col gap-4 px-4 pt-5 pb-8 sm:gap-5 md:px-6 lg:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <div className="cp-content cp-page cp-stack">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <p className="mb-1.5 text-body-sm text-on-surface-muted break-words">
+          <p className="mb-2 text-label-md text-primary [overflow-wrap:anywhere]">
             {activeClass.name} <span aria-hidden="true">·</span> {activeClass.semester}
           </p>
           <h1 className="cp-page-title">Deadlines</h1>
+          <p className="mt-2 text-body-md text-on-surface-muted">Your class schedule and private progress.</p>
         </div>
         {canPublish && (
           <Button onClick={openCreate}>
@@ -150,6 +151,21 @@ function LoadedDeadlineFeed() {
           </Button>
         )}
       </header>
+
+      {!isArchived && (
+        <dl aria-label="Class deadline summary" className="cp-panel grid grid-cols-3 divide-x divide-outline">
+          {[
+            ["Upcoming", counts.upcoming],
+            ["Due in 24 hours", counts.dueWithin24h],
+            ["Completed", counts.completed],
+          ].map(([label, count]) => (
+            <div key={label} className="flex min-w-0 flex-col gap-1 p-3 sm:px-5 sm:py-4">
+              <dt className="text-label-md text-on-surface-muted">{label}</dt>
+              <dd className="font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{count}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {isArchived && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 rounded-md border border-outline-control bg-surface px-4 py-2">
@@ -163,24 +179,6 @@ function LoadedDeadlineFeed() {
             Join an active class
           </Link>
         </div>
-      )}
-
-      {nextDeadline && (
-        <section aria-label="Next deadline" className="grid gap-3 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
-          {renderDeadline(nextDeadline, true)}
-          <aside className="hidden rounded-lg border border-outline bg-surface p-5 xl:flex xl:flex-col xl:justify-between">
-            <div className="flex items-center gap-2 text-on-primary-container">
-              <CalendarClock className="size-[18px] text-primary" aria-hidden="true" />
-              <h2 className="text-label-lg">Due in the next 24 hours</h2>
-            </div>
-            <p className="text-[2rem] leading-none font-semibold text-on-surface tabular-nums">
-              {counts.dueWithin24h}
-            </p>
-            <p className="text-body-sm text-on-primary-container">
-              {counts.upcoming} upcoming in {activeClass.name}
-            </p>
-          </aside>
-        </section>
       )}
 
       <FilterTabs
@@ -206,6 +204,13 @@ function LoadedDeadlineFeed() {
         tabIndex={0}
         className="flex flex-col gap-4 rounded-md"
       >
+        {nextDeadline && renderDeadline(nextDeadline, true)}
+
+        {filteredResults && (
+          <p role="status" className="text-body-sm text-on-surface-muted">
+            {filtered.length} matching {filtered.length === 1 ? "deadline" : "deadlines"}
+          </p>
+        )}
         {!isArchived && tab === "completed" && counts.totalActive > 0 && (
           <section aria-label="Personal progress" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-outline bg-surface p-4">
             <div>

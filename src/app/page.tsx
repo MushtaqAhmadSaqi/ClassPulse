@@ -1,187 +1,81 @@
-import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ArrowRight,
-  BellRing,
-  CalendarCheck2,
-  CheckCircle2,
-  ShieldCheck,
-  WifiOff,
-} from "lucide-react";
+import { ArrowRight, Bell, CalendarClock, CircleCheck, ClipboardList, WifiOff } from "lucide-react";
+import { Brand } from "@/components/ui/Brand";
 
-export default async function HomePage({
-  searchParams,
-}: {
+const features = [
+  { icon: CalendarClock, title: "See what’s due next", description: "Scan assignments, quizzes, labs, and exams in one chronological feed." },
+  { icon: Bell, title: "Get deadline reminders", description: "Opt in to reminders and see when your class representative changes a deadline." },
+  { icon: WifiOff, title: "Keep deadlines handy", description: "Read your last saved feed offline and keep your completion status private." },
+];
+
+export default async function HomePage({ searchParams }: {
   searchParams: Promise<{ code?: string; invite?: string }>;
 }) {
   const params = await searchParams;
   const inviteCode = params.code ?? params.invite;
-  if (inviteCode) {
-    redirect(`/join?code=${encodeURIComponent(inviteCode)}`);
-  }
+  if (inviteCode) redirect(`/join?code=${encodeURIComponent(inviteCode)}`);
+  const demo = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   return (
-    <div className="cp-welcome min-h-screen bg-surface-canvas text-on-surface flex flex-col">
-      {/* Minimal Top Bar */}
-      <header className="bg-surface border-b border-outline">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 min-h-[44px] px-1 -ml-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <img
-              src="/branding/classpulse-wordmark.png"
-              alt="ClassPulse"
-              width={1200}
-              height={248}
-              className="cp-wordmark h-auto w-[108px] sm:w-[164px]"
-            />
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/join"
-              className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              Join class
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              Sign in
-            </Link>
-          </div>
+    <div className="min-h-dvh">
+      <a href="#main-content" className="cp-skip-link">Skip to content</a>
+      <header className="border-b border-outline bg-surface">
+        <div className="mx-auto flex min-h-[72px] max-w-[var(--cp-public-width)] items-center justify-between gap-3 px-[var(--cp-gutter)] py-2">
+          <Brand />
+          <nav aria-label="Account" className="flex items-center gap-2">
+            <Link href="/login" className="inline-flex min-h-11 items-center rounded-sm px-3 text-label-lg text-primary hover:bg-primary-container">Sign in</Link>
+          </nav>
         </div>
       </header>
 
-      {/* Hero & Live Preview */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col gap-10">
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-7 flex flex-col gap-4">
-            <h1 className="cp-page-title text-on-surface">
-              Every class deadline in one calm, dependable feed.
-            </h1>
-
-            <p className="text-body-md text-on-surface-muted max-w-lg leading-relaxed">
-              Class representatives publish assignments, quizzes, labs,
-              projects, and exams once. Students get one chronological feed with
-              live urgency badges, private progress tracking, and 48h / 24h / 2h
-              opt-in reminders.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-sm bg-primary text-on-primary hover:bg-primary-hover text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-              >
-                <span>Open your class feed</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-[var(--cp-public-width)] px-[var(--cp-gutter)] pb-12 pt-10 sm:pt-16 lg:pt-20">
+        <div className="grid items-center gap-8 md:grid-cols-[1fr_0.93fr] lg:gap-14">
+          <section className="flex min-w-0 flex-col items-start gap-5">
+            <h1 className="cp-hero-title">Your class deadlines, together.</h1>
+            <p className="max-w-[37ch] text-lg leading-relaxed text-on-surface-muted">Find what’s due, see what changed, and track your work privately. One shared feed for your whole class.</p>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href={demo ? "/join?code=BSCS5A2027" : "/join"} className="cp-button-press inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-label-lg text-on-primary hover:bg-primary-hover">
+                {demo ? "Try a class invite" : "Join your class"}<ArrowRight size={18} aria-hidden="true" />
               </Link>
-
-              {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <Link
-                href="/join?code=BSCS5A2027"
-                className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-sm border border-outline-control bg-surface text-on-surface hover:bg-surface-container text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                Try invite code <span className="ml-1.5 font-mono text-primary">BSCS5A2027</span>
-              </Link>}
+              <Link href="/dashboard" className="cp-button-press inline-flex min-h-11 items-center rounded-sm border border-outline-control bg-surface px-4 text-label-lg hover:bg-surface-container">Open class feed</Link>
             </div>
-          </div>
+          </section>
 
-          {/* Interactive-style Preview Card Stack (aligned with Phase 1 DeadlineCard) */}
-          <div className="md:col-span-5 cp-welcome-tile cp-welcome-reveal rounded-lg p-3.5 sm:p-4 flex flex-col gap-2.5">
-            <div className="bg-surface border border-outline border-l-[3px] border-l-primary rounded-md p-4 flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary border border-primary/25 text-label-sm">
-                    Next up
-                  </span>
-                  <span className="text-label-md text-on-surface-muted truncate">
-                    CS-301 Algorithms
-                  </span>
-                  <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
-                    Quiz
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-critical-bg text-urgency-critical-text border border-urgency-critical-border text-label-sm tabular-nums">
-                    Due in 1h 35m
-                  </span>
-                </div>
-                <p className="text-spotlight-title text-on-surface">
-                  Quiz 2: Graph Traversal
-                </p>
-                <p className="text-label-lg text-on-surface tabular-nums">
-                  Wed, 10 Mar at 3:30 PM PKT
-                </p>
+          <figure className="cp-welcome-tile cp-welcome-reveal min-w-0 rounded-xl p-4 sm:p-6">
+            <figcaption className="mb-4 flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-label-lg text-on-primary-container"><ClipboardList size={20} aria-hidden="true" /> Class feed</span>
+              <span className="rounded-full border border-outline-strong bg-surface px-2.5 py-1 text-label-sm text-on-surface-muted">Example</span>
+            </figcaption>
+            <div className="cp-panel border-l-[3px] border-l-primary p-4 sm:p-5">
+              <p className="text-label-md text-primary">Next deadline</p>
+              <p className="mt-2 text-spotlight-title">Quiz 2: Graph Traversal</p>
+              <p className="mt-1 text-body-sm text-on-surface-muted">CS-301 Algorithms</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-label-md">
+                <span className="inline-flex items-center gap-1.5"><CalendarClock size={16} aria-hidden="true" /> Wednesday · 3:30 PM PKT</span>
+                <span className="rounded-full bg-urgency-critical-bg px-2.5 py-1 text-urgency-critical-text">Due today</span>
               </div>
-              <span className="w-[44px] h-[44px] rounded-sm border border-outline-control bg-surface flex items-center justify-center text-on-surface-muted shrink-0">
-                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-              </span>
             </div>
-
-            <div className="bg-surface border border-outline rounded-md p-4 flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-label-md text-on-surface-muted truncate">
-                    CS-304 Database Systems
-                  </span>
-                  <span className="px-2 py-0.5 rounded-sm bg-surface-container border border-outline text-label-md text-on-surface-muted">
-                    Lab
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-urgency-soon-bg text-urgency-soon-text border border-urgency-soon-border text-label-sm tabular-nums">
-                    Due in 19h
-                  </span>
-                </div>
-                <p className="text-title-lg text-on-surface">
-                  Lab 5: SQL Joins
-                </p>
-                <p className="text-label-lg text-on-surface tabular-nums">
-                  Thu, 11 Mar at 11:59 PM PKT
-                </p>
+            <div className="cp-panel mt-3 flex items-center justify-between gap-3 p-4 sm:px-5">
+              <div className="min-w-0">
+                <p className="text-deadline-title">Lab 5: SQL Joins</p>
+                <p className="mt-1 text-body-sm text-on-surface-muted">CS-304 Database Systems</p>
               </div>
-              <span className="w-[44px] h-[44px] rounded-sm border border-status-done-border bg-status-done-bg flex items-center justify-center text-status-done-text shrink-0">
-                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-status-done-bg px-2.5 py-1 text-label-sm text-status-done-text"><CircleCheck size={16} aria-hidden="true" /> Done</span>
             </div>
-          </div>
-        </section>
+          </figure>
+        </div>
 
-        {/* Feature Highlights */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
-            <CalendarCheck2 className="w-5 h-5 text-primary" aria-hidden="true" />
-            <h2 className="text-title-md text-on-surface">
-              Clear urgency at a glance
-            </h2>
-            <p className="text-body-sm text-on-surface-muted">
-              Countdown badges show how much time is left on each deadline.
-            </p>
-          </div>
-
-          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
-            <BellRing className="w-5 h-5 text-primary" aria-hidden="true" />
-            <h2 className="text-title-md text-on-surface">
-              Opt-in Web Push &amp; digest
-            </h2>
-            <p className="text-body-sm text-on-surface-muted">
-              48h, 24h, and 2h reminders plus instant reschedule or cancellation
-              alerts—with iOS Home Screen guidance.
-            </p>
-          </div>
-
-          <div className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-primary">
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-              <WifiOff className="w-4 h-4" aria-hidden="true" />
+        <section aria-label="ClassPulse features" className="mt-9 grid gap-3 sm:grid-cols-3 lg:mt-14">
+          {features.map(({ icon: Icon, title, description }) => (
+            <div key={title} className="cp-panel flex gap-3 p-4 sm:flex-col lg:p-5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-container text-primary"><Icon size={20} aria-hidden="true" /></span>
+              <div>
+                <h2 className="text-title-md">{title}</h2>
+                <p className="mt-1 text-body-sm text-on-surface-muted">{description}</p>
+              </div>
             </div>
-            <h2 className="text-title-md text-on-surface">
-              Cohort-isolated &amp; offline-ready
-            </h2>
-            <p className="text-body-sm text-on-surface-muted">
-              Separate Student, CR/GR, and Admin controls with IndexedDB offline
-              snapshots so you never miss a due date without signal.
-            </p>
-          </div>
+          ))}
         </section>
       </main>
     </div>

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, RefreshCw, UserX } from "lucide-react";
 import type { UserRole } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { formatShortDateTimePKT } from "@/lib/dates";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 
 export interface PendingAccount {
   id: string;
@@ -22,6 +23,9 @@ export function PendingApprovalsPanel() {
   const [error, setError] = useState("");
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [roleByUser, setRoleByUser] = useState<Record<string, UserRole>>({});
+  const [declineCandidate, setDeclineCandidate] = useState<PendingAccount | null>(null);
+  const keepRequestRef = useRef<HTMLButtonElement>(null);
+  const refreshButton = useRef<HTMLButtonElement>(null);
 
   const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const isArchived = activeClass.status === "archived";
@@ -111,6 +115,8 @@ export function PendingApprovalsPanel() {
         );
       }
       setPending((prev) => prev.filter((p) => p.id !== item.id));
+      setDeclineCandidate(null);
+      window.requestAnimationFrame(() => refreshButton.current?.focus());
       pushToast({
         title: `Declined ${item.name}`,
         description: "The pending signup was removed.",
@@ -127,7 +133,7 @@ export function PendingApprovalsPanel() {
   };
 
   return (
-    <section className="bg-surface border border-outline rounded-md overflow-hidden">
+    <section className="cp-panel">
       <div className="px-5 py-4 border-b border-outline flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-title-md text-on-surface">
@@ -140,12 +146,13 @@ export function PendingApprovalsPanel() {
         </div>
 
         <Button
+          ref={refreshButton}
           variant="secondary"
           onClick={() => void loadPending()}
-          disabled={loading || !activeClass.id || isDemo}
+          disabled={loading || Boolean(busyUserId) || !activeClass.id || isDemo}
         >
           <RefreshCw
-            className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+            className={`w-4 h-4 ${loading ? "motion-safe:animate-spin" : ""}`}
             aria-hidden="true"
           />
           <span>Refresh</span>
@@ -160,7 +167,7 @@ export function PendingApprovalsPanel() {
           {error}
         </p>
       ) : loading && pending.length === 0 ? (
-        <p className="p-5 text-body-sm text-on-surface-muted">
+        <p role="status" className="p-5 text-body-sm text-on-surface-muted">
           Checking pending accounts…
         </p>
       ) : pending.length === 0 ? (
@@ -177,7 +184,7 @@ export function PendingApprovalsPanel() {
                 key={item.id}
                 className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3"
               >
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 md:w-auto md:flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-label-lg text-on-surface [overflow-wrap:anywhere]">
                       {item.name}
@@ -197,7 +204,7 @@ export function PendingApprovalsPanel() {
                   <select
                     aria-label={`Assign role for ${item.name}`}
                     value={selectedRole}
-                    disabled={isArchived || busy}
+                    disabled={isArchived || Boolean(busyUserId)}
                     onChange={(e) =>
                       setRoleByUser((prev) => ({
                         ...prev,
@@ -214,7 +221,7 @@ export function PendingApprovalsPanel() {
 
                   <Button
                     onClick={() => void handleApprove(item)}
-                    disabled={isArchived || busy}
+                    disabled={isArchived || Boolean(busyUserId)}
                     loading={busy}
                   >
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -223,8 +230,8 @@ export function PendingApprovalsPanel() {
 
                   <Button
                     variant="secondary"
-                    onClick={() => void handleDecline(item)}
-                    disabled={isArchived || busy}
+                    onClick={() => setDeclineCandidate(item)}
+                    disabled={isArchived || Boolean(busyUserId)}
                   >
                     <UserX className="w-4 h-4" aria-hidden="true" />
                     <span>Decline</span>
@@ -235,6 +242,20 @@ export function PendingApprovalsPanel() {
           })}
         </div>
       )}
+      <Modal
+        open={declineCandidate !== null}
+        onClose={() => { if (!busyUserId) setDeclineCandidate(null); }}
+        title="Decline account request?"
+        initialFocusRef={keepRequestRef}
+        footer={(
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button ref={keepRequestRef} variant="secondary" disabled={Boolean(busyUserId)} onClick={() => setDeclineCandidate(null)}>Keep request</Button>
+            <Button variant="danger" loading={Boolean(busyUserId)} onClick={() => { if (declineCandidate) void handleDecline(declineCandidate); }}>Decline request</Button>
+          </div>
+        )}
+      >
+        <p className="p-5 text-body-md text-on-surface-muted">This removes the pending signup for <strong className="text-on-surface [overflow-wrap:anywhere]">{declineCandidate?.name}</strong>.</p>
+      </Modal>
     </section>
   );
 }

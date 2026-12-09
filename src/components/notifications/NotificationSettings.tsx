@@ -70,7 +70,7 @@ export function NotificationSettings() {
   };
 
   return (
-    <div className="w-full max-w-[800px] mx-auto px-4 md:px-6 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-5">
+    <div className="cp-content cp-page cp-stack">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="cp-page-title mb-1.5">Settings</h1>
@@ -82,7 +82,7 @@ export function NotificationSettings() {
       </header>
 
       {/* Push Notification Status & Optional Demo State Switcher */}
-      <section className="bg-surface border border-outline rounded-md p-5 flex flex-col gap-4">
+      <section className="cp-panel flex flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5 min-w-0">
             <h2 className="text-title-md text-on-surface">Push notifications</h2>

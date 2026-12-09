@@ -2,17 +2,18 @@ import React from "react";
 
 export function DeadlineFeedLoading() {
   return (
-    <div role="status" className="mx-auto flex w-full max-w-[60rem] flex-col gap-4 px-4 pt-5 pb-8 sm:gap-5 md:px-6 lg:px-8">
+    <div role="status" className="cp-content cp-page cp-stack">
       <span className="sr-only">Loading deadlines</span>
       <div className="flex flex-col gap-1.5">
         <div className="h-4 w-56 rounded-sm bg-surface-container cp-skeleton-pulse" />
         <div className="h-9 w-36 rounded-sm bg-surface-container cp-skeleton-pulse" />
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
-        <div className="h-36 rounded-lg bg-surface border border-outline cp-skeleton-pulse" />
-        <div className="hidden h-36 rounded-lg bg-primary-container xl:block" />
+      <div className="cp-panel grid grid-cols-3 divide-x divide-outline">
+        {[1, 2, 3].map((i) => <div key={i} className="h-20 cp-skeleton-pulse" />)}
       </div>
+
+      <div className="cp-panel cp-focus-card h-36 cp-skeleton-pulse" />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="h-[52px] w-full sm:w-80 rounded-md bg-surface-container" />

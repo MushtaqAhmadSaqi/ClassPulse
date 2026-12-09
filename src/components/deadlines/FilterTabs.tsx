@@ -121,12 +121,12 @@ export function FilterTabs({
   }, []);
 
   return (
-    <div className="rounded-lg border border-outline bg-surface p-2.5 sm:p-3">
+    <div className="cp-panel p-2.5 sm:p-3">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-between">
         <div
           role="tablist"
           aria-label="Deadline status"
-          className="grid grid-cols-3 gap-1 rounded-md bg-surface-container p-1 sm:min-w-[340px]"
+          className="grid min-w-0 grid-cols-3 gap-1 rounded-md bg-surface-container p-1 sm:flex-1 lg:flex-none lg:min-w-[345px]"
         >
           {tabs.map((tab, index) => (
             <button
@@ -155,7 +155,7 @@ export function FilterTabs({
               }`}
             >
               <span>{tab.label}</span>
-              <span className="tabular-nums text-label-sm">{counts[tab.id]}</span>
+              <span className="rounded-full bg-surface px-1.5 py-0.5 tabular-nums text-label-sm">{counts[tab.id]}</span>
             </button>
           ))}
         </div>
@@ -170,8 +170,9 @@ export function FilterTabs({
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Search deadlines"
               aria-label="Search deadlines"
-              className={`cp-search w-full min-h-[44px] rounded-sm border border-outline-control bg-surface py-2 pl-9 text-body-md focus:border-focus ${query ? "pr-11" : "pr-3"}`}
+              className={`cp-search w-full min-h-[44px] rounded-sm border border-outline-control bg-surface py-2 pl-9 text-body-md focus:border-focus ${query ? "pr-11" : "pr-3 md:pr-9"}`}
             />
+            {!query && <kbd aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-outline px-1.5 text-label-sm text-on-surface-muted md:block">/</kbd>}
             {query && (
               <button
                 type="button"

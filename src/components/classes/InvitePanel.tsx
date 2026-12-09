@@ -41,7 +41,7 @@ export function InvitePanel({ showRotate = false }: { showRotate?: boolean }) {
   };
 
   return (
-    <section className="bg-surface border border-outline rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
+    <section className="cp-panel flex flex-wrap items-center justify-between gap-4 p-5">
       <div className="flex flex-col gap-1 min-w-0">
         <h2 className="text-title-md text-on-surface">Class invite code</h2>
         <p className="text-body-sm text-on-surface-muted">

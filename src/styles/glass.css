@@ -58,25 +58,8 @@
   --cp-opaque-material: var(--cp-acrylic-solid);
 }
 
-.cp-welcome {
-  background-image:
-    radial-gradient(ellipse at 82% 18%, var(--cp-aurora-green), transparent 48%),
-    radial-gradient(ellipse at 16% 72%, var(--cp-aurora-warm), transparent 44%);
-}
-
 .cp-welcome-tile {
-  background-color: var(--cp-surface-container);
+  background-color: var(--cp-primary-container);
   border: 1px solid var(--cp-outline);
   box-shadow: var(--cp-welcome-tile-highlight), var(--cp-welcome-tile-shadow);
-}
-
-:root[data-theme="dark"] .cp-wordmark {
-  box-sizing: content-box;
-  border: 4px solid #FFFEFA;
-  border-radius: var(--cp-radius-sm);
-  background-color: #FFFEFA;
-}
-
-:root[data-theme="dark"] .cp-logo-button {
-  background-color: #FFFEFA;
 }

@@ -255,6 +255,15 @@ afterEach(() => {
 });
 
 describe("Student view", () => {
+  it("includes the featured deadline in the tab results and announces empty searches", async () => {
+    renderWithRole("student", <DeadlineFeed />);
+    const results = await screen.findByRole("tabpanel");
+    expect(within(results).getByRole("link", { name: /Quiz 2: Graph Traversal/i })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no-match" } });
+    expect(within(results).getByRole("status").textContent).toBe("0 matching deadlines");
+    fireEvent.click(within(results).getByRole("button", { name: "Clear filters" }));
+    expect(document.activeElement).toBe(screen.getByRole("tab", { selected: true }));
+  });
   it("shows deadlines and private completion toggle without Add/Edit publishing controls", async () => {
     renderWithRole("student", <DeadlineFeed />);
     await screen.findByText("Quiz 2: Graph Traversal");
@@ -338,6 +347,15 @@ describe("CR and GR views", () => {
 });
 
 describe("Admin view", () => {
+  it("asks for confirmation before declining a pending account", async () => {
+    renderWithRole("admin", <AdminPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    const dialog = screen.getByRole("dialog", { name: "Decline account request?" });
+    expect(within(dialog).getByText("Mushtaq Ahmad")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep request" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  });
   it("renders invite rotation, roster management with member emails, purge queue, archive, and create class", async () => {
     renderWithRole("admin", <AdminPage />);
     await screen.findByText("Class administration");

@@ -19,6 +19,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { DEMO_USERS } from "@/lib/seedData";
 import { formatShortDateTimePKT } from "@/lib/dates";
 import { RoleBadge, StatusPill } from "@/components/ui/Badge";
+import { Brand } from "@/components/ui/Brand";
+import { DeadlineFeedLoading } from "@/components/deadlines/DeadlineFeedLoading";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -101,26 +103,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (needsSignIn) {
     return <main className="mx-auto max-w-xl p-6" role="status">Opening sign in…</main>;
   }
-  if (!hydrated) return <main className="mx-auto max-w-xl p-6" role="status">Loading your class…</main>;
+  if (!hydrated) {
+    return <main>{isDeadlinesActive ? <DeadlineFeedLoading /> : <p className="cp-content cp-page" role="status">Loading your class…</p>}</main>;
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-canvas text-on-surface">
+      <a
+        href="#main-content"
+        className="cp-skip-link"
+        onClick={(event) => {
+          const main = document.getElementById("main-content");
+          if (!main) return;
+          event.preventDefault();
+          main.focus();
+        }}
+      >
+        Skip to content
+      </a>
       {/* Desktop Fixed Left Sidebar (240px) */}
-      <aside className="hidden lg:flex w-[232px] shrink-0 bg-surface border-r border-outline h-dvh sticky top-0 flex-col justify-between p-4">
+      <aside className="hidden lg:flex w-[var(--cp-sidebar-width)] shrink-0 bg-surface border-r border-outline h-dvh sticky top-0 flex-col justify-between gap-4 p-4">
         <div className="flex flex-col gap-5 overflow-y-auto">
           {/* Brand Wordmark */}
-          <Link href="/dashboard" className="flex min-h-[44px] items-center gap-2.5 rounded-sm px-2">
-            <img
-              src="/branding/classpulse-wordmark.png"
-              alt="ClassPulse"
-              width={1200}
-              height={248}
-              className="cp-wordmark h-auto w-full max-w-[180px]"
-            />
-          </Link>
+          <Brand href="/dashboard" />
 
           {/* Active Class Switcher Box */}
-          <div className="px-2.5 py-2.5 rounded-md bg-surface-container border border-outline flex flex-col gap-1">
+          <div className="rounded-lg border border-outline bg-surface-canvas p-3 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-label-md text-on-surface-muted">Active class</span>
               {isArchived && <StatusPill variant="archived">Archived</StatusPill>}
@@ -310,9 +318,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Sticky Top Header (< lg) */}
         <header className="lg:hidden cp-mobile-header-sticky z-30 border-b border-outline bg-surface px-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Link href="/dashboard" aria-label="ClassPulse home" className="cp-logo-button grid size-11 shrink-0 place-items-center rounded-md border border-outline bg-surface">
-              <img src="/branding/classpulse-symbol.png" alt="" width={510} height={409} className="h-auto w-8" />
-            </Link>
+            <Brand href="/dashboard" compact />
             <div className="min-w-0 flex-1">
               <span className="sr-only">
                 ClassPulse{roleTag ? ` · ${roleTag}` : ""}{isArchived ? " · Archived" : ""}
@@ -392,7 +398,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Desktop Top Utility Bar Bell Trigger */}
-        <div className="hidden lg:flex items-center justify-end px-8 pt-4 pb-0 max-w-[60rem] w-full mx-auto">
+        <div className="cp-content hidden lg:flex items-center justify-end border-b border-outline py-2">
           <div className="relative flex items-center gap-2">
             <RoleBadge role={role} />
             <button
@@ -526,10 +532,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 w-full pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-12">
-          <div key={pathname} className="cp-page-enter">
-            {children}
-          </div>
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-12">
+          {children}
         </main>
       </div>
 
@@ -561,7 +565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {(canManageAdmin || canViewRoster) && (
           <Link
             href={canManageAdmin ? "/admin" : "/settings/roster"}
-            aria-current={isAdminActive || isRosterActive ? "page" : undefined}
+            aria-current={(canManageAdmin ? isAdminActive : isRosterActive) ? "page" : undefined}
             className="flex flex-col items-center justify-center min-h-[44px] py-1 rounded-md text-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {canManageAdmin ? (

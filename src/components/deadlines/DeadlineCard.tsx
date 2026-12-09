@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Clock3, ExternalLink, Pencil } from "lucide-react";
+import { ClipboardList, Clock3, ExternalLink, Pencil } from "lucide-react";
 import type { Deadline } from "@/types";
 import { formatDueDatePKT } from "@/lib/dates";
 import { CategoryBadge } from "@/components/ui/Badge";
@@ -33,15 +33,18 @@ export function DeadlineCard({
 
   return (
     <article
-      className={`min-w-0 bg-surface flex items-start justify-between gap-2.5 transition-colors duration-[var(--cp-duration-state)] ${
+      className={`cp-panel flex min-w-0 items-start justify-between gap-2.5 transition-colors duration-[var(--cp-duration-state)] ${
         featured
-          ? "rounded-lg border border-outline border-l-[3px] border-l-primary p-4 sm:p-5"
-          : "rounded-md border border-outline p-3.5 hover:border-outline-control sm:p-4"
+          ? "cp-focus-card border-l-[3px] border-l-primary p-4 sm:p-5"
+          : "p-3.5 hover:border-outline-control sm:p-4"
       }`}
     >
+      <span className="hidden size-10 shrink-0 place-items-center rounded-md bg-primary-container text-primary sm:grid">
+        <ClipboardList size={19} aria-hidden="true" />
+      </span>
       <Link
         href={`/dashboard/deadlines/${deadline.id}`}
-        className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-sm text-left"
+        className="group flex min-w-0 flex-1 flex-col gap-1.5 rounded-sm text-left"
       >
         {featured && <span className="text-label-md text-primary">Next deadline</span>}
         <Title
@@ -50,7 +53,7 @@ export function DeadlineCard({
           } [overflow-wrap:anywhere] ${
             isDone || isCancelled
               ? "line-through text-on-surface-muted"
-              : "text-on-surface"
+              : "text-on-surface group-hover:underline"
           }`}
         >
           {deadline.title}

@@ -35,7 +35,7 @@ export default function RosterPage() {
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 lg:px-8 pt-4 lg:pt-2 pb-10 flex flex-col gap-5">
+    <div className="cp-content cp-page cp-stack">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <Link

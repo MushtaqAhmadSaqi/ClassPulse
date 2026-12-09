@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
@@ -13,6 +12,7 @@ import {
 } from "@/lib/validation/auth";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Brand } from "@/components/ui/Brand";
 import { getSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 
 export type AuthMode =
@@ -62,8 +62,16 @@ export function AuthForm({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
+  const previousMode = useRef(mode);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (mode !== previousMode.current) headingRef.current?.focus();
+    previousMode.current = mode;
+  }, [mode]);
 
   const switchMode = (next: AuthMode) => {
+    if (busy) return;
     setMode(next);
     setErrors({});
     setInfoMessage(null);
@@ -78,7 +86,7 @@ export function AuthForm({
     const message = /unsupported provider|provider is not enabled/i.test(raw)
       ? "Google sign-in is not enabled yet. Please sign in with your email and password."
       : /email not confirmed/i.test(raw)
-      ? "Your account is still waiting for Class Admin approval. You will be added shortly — please try signing in again once approved."
+      ? "Your account is waiting for Class Admin approval. Try signing in again once your class admin has approved it."
       : /failed to fetch|load failed|networkerror/i.test(raw)
       ? "Network error — unable to reach ClassPulse. Please check your internet connection and try again."
       : raw;
@@ -245,15 +253,7 @@ export function AuthForm({
   return (
     <div className="w-full max-w-[420px] mx-auto flex flex-col gap-5">
       {/* Wordmark */}
-      <Link href="/" className="flex items-center justify-center gap-2.5">
-        <img
-          src="/branding/classpulse-wordmark.png"
-          alt="ClassPulse"
-          width={1200}
-          height={248}
-          className="cp-wordmark h-auto w-[200px]"
-        />
-      </Link>
+      <Brand />
       {errors.form && (
         <p
           role="alert"
@@ -295,9 +295,9 @@ export function AuthForm({
       )}
 
       {mode === "login" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-1 text-center">
-            <h1 className="cp-page-title">
+        <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
+          <div className="flex flex-col gap-1">
+            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
               Sign in to ClassPulse
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -403,9 +403,9 @@ export function AuthForm({
       )}
 
       {mode === "signup" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-1 text-center">
-            <h1 className="cp-page-title">
+        <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
+          <div className="flex flex-col gap-1">
+            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
               Create your account
             </h1>
             <p className="text-body-sm text-on-surface-muted">
@@ -471,9 +471,9 @@ export function AuthForm({
       )}
 
       {mode === "forgot" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-1 text-center">
-            <h1 className="cp-page-title">Reset password</h1>
+        <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
+          <div className="flex flex-col gap-1">
+            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">Reset password</h1>
             <p className="text-body-sm text-on-surface-muted">
               Enter your email to receive a password reset link.
             </p>
@@ -528,12 +528,12 @@ export function AuthForm({
       )}
 
       {mode === "verify" && (
-        <section className="bg-surface border border-outline rounded-md p-6 text-center flex flex-col items-center gap-4">
+        <section className="cp-panel flex flex-col items-center gap-4 p-5 text-center sm:p-7">
           <div className="grid size-12 place-items-center rounded-lg border border-outline bg-primary-container text-primary">
             <Clock className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="cp-page-title">
+            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
               {verificationSent
                 ? "Account created — waiting for approval"
                 : "Waiting for admin approval"}
@@ -570,9 +570,9 @@ export function AuthForm({
       )}
 
       {mode === "reset" && (
-        <section className="bg-surface border border-outline rounded-lg p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-1 text-center">
-            <h1 className="cp-page-title">
+        <section className="cp-panel flex flex-col gap-4 p-5 sm:p-7">
+          <div className="flex flex-col gap-1">
+            <h1 ref={headingRef} tabIndex={-1} className="cp-page-title">
               Set new password
             </h1>
             <p className="text-body-sm text-on-surface-muted">
