@@ -1,14 +1,7 @@
-import React from "react";
+import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { sanitizeRedirectPath } from "@/lib/server/session";
+import { QueryAuthForm } from "@/components/auth/QueryForms";
 
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string }>;
-}) {
-  const params = await searchParams;
-  const nextPath = sanitizeRedirectPath(params.next);
-
-  return <AuthForm initialMode="signup" nextPath={nextPath} />;
+export default function SignupPage() {
+  return <Suspense fallback={<AuthForm initialMode="signup" />}><QueryAuthForm mode="signup" /></Suspense>;
 }

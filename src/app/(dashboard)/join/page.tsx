@@ -1,13 +1,7 @@
-import React from "react";
+import { Suspense } from "react";
 import { InviteCodeForm } from "@/components/auth/InviteCodeForm";
+import { QueryInviteCodeForm } from "@/components/auth/QueryForms";
 
-export default async function JoinClassPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ code?: string; invite?: string }>;
-}) {
-  const params = await searchParams;
-  const code = params.code ?? params.invite ?? "";
-
-  return <InviteCodeForm key={code} initialCode={code} />;
+export default function JoinClassPage() {
+  return <Suspense fallback={<InviteCodeForm />}><QueryInviteCodeForm /></Suspense>;
 }

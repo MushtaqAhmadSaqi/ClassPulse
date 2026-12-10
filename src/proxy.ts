@@ -2,6 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/") {
+    const code = request.nextUrl.searchParams.get("code") ?? request.nextUrl.searchParams.get("invite");
+    if (code) {
+      const joinUrl = new URL("/join", request.url);
+      joinUrl.searchParams.set("code", code);
+      return NextResponse.redirect(joinUrl);
+    }
+    return NextResponse.next();
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -51,6 +61,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json|icons/|branding/).*)",
+    "/",
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/settings/:path*",
+    "/join/:path*",
   ],
 };

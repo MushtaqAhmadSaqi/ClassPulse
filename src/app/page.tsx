@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   ArrowRight,
   Bell,
@@ -38,14 +37,7 @@ const features = [
   },
 ];
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ code?: string; invite?: string }>;
-}) {
-  const params = await searchParams;
-  const inviteCode = params.code ?? params.invite;
-  if (inviteCode) redirect(`/join?code=${encodeURIComponent(inviteCode)}`);
+export default function HomePage() {
   const demo = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   return (

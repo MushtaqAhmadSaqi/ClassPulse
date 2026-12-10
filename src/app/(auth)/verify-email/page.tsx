@@ -1,16 +1,7 @@
-import React from "react";
+import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { QueryAuthForm } from "@/components/auth/QueryForms";
 
-export default async function VerifyEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const params = await searchParams;
-  const initialError =
-    params.error === "expired_or_invalid"
-      ? "That verification link is invalid or has expired. Sign in or request a new verification email."
-      : undefined;
-
-  return <AuthForm initialMode="verify" initialError={initialError} />;
+export default function VerifyEmailPage() {
+  return <Suspense fallback={<AuthForm initialMode="verify" />}><QueryAuthForm mode="verify" /></Suspense>;
 }
