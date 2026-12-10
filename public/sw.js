@@ -1,10 +1,9 @@
 /* ClassPulse Service Worker — App Shell Cache, Offline Fallback, Web Push */
-const SHELL_CACHE = "classpulse-shell-v2";
+const SHELL_CACHE = "classpulse-shell-v4";
 const PRECACHE_URLS = [
   "/offline",
   "/manifest.json",
-  "/branding/classpulse-wordmark.png",
-  "/branding/classpulse-symbol.png",
+  "/branding/classpulse-bell-transparent.webp",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png"
 ];

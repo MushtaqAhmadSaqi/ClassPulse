@@ -81,6 +81,7 @@ describe.each(["light", "dark"] as const)("%s design token contrast", (theme) =>
   it("meets >= 4.5:1 contrast for all semantic text and urgency pairs", () => {
     const pairs: Array<[string, string]> = [
       ["--cp-on-surface", "--cp-surface"],
+      ["--cp-brand-ink", "--cp-brand-fill"],
       ["--cp-on-surface", "--cp-surface-canvas"],
       ["--cp-on-surface-muted", "--cp-surface"],
       ["--cp-on-surface-muted", "--cp-surface-canvas"],

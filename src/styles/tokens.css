@@ -3,6 +3,7 @@
   /* The logo keeps its identity across themes; surrounding text follows the theme. */
   --cp-brand-fill: #4939BB;
   --cp-brand-ink: #FFFFFF;
+  --cp-brand-wordmark-accent: #795014;
   /* Surfaces & Canvas */
   --cp-surface-canvas: #F4F6FB;
   --cp-surface: #FFFFFF;
@@ -102,6 +103,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --cp-brand-wordmark-accent: #F3CD84;
   --cp-surface-canvas: #0E121E;
   --cp-surface: #161C2D;
   --cp-surface-subtle: #1B2338;
