@@ -34,3 +34,5 @@ npm run build
 4. Configure the live URL, auth redirect allowlist, and server secrets as described in [deployment instructions](docs/deployment.md).
 
 Live authentication and class data use Supabase. Failed or unavailable authentication never falls back to a demo account. See [the testing report](docs/testing-report.md) for the live findings and verification limits.
+
+this the the new commit that i have been doing
