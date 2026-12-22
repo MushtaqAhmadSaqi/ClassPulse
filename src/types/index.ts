@@ -1,4 +1,4 @@
-export type UserRole = "student" | "cr" | "gr" | "admin";
+export type UserRole = "student" | "teacher" | "cr" | "gr" | "admin";
 
 export type AssessmentCategory =
   | "assignment"

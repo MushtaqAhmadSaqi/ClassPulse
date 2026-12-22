@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { USER_ROLES } from "@/lib/permissions";
 
 export const inviteCodeSchema = z
   .string()
@@ -26,8 +27,10 @@ export const createClassSchema = z.object({
     .max(40, "Semester must be 40 characters or fewer"),
 });
 
+export const userRoleSchema = z.enum(USER_ROLES);
+
 export const updateMemberRoleSchema = z.object({
-  role: z.enum(["student", "cr", "gr", "admin"]),
+  role: userRoleSchema,
 });
 
 export function normalizeInviteCode(raw: string): string {

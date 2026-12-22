@@ -69,7 +69,7 @@ export interface Database {
           id: string;
           class_id: string;
           user_id: string;
-          role: "student" | "cr" | "gr" | "admin";
+          role: "student" | "teacher" | "cr" | "gr" | "admin";
           status: "active" | "removed";
           joined_at: string;
           updated_at: string;
@@ -78,13 +78,13 @@ export interface Database {
           id?: string;
           class_id: string;
           user_id: string;
-          role?: "student" | "cr" | "gr" | "admin";
+          role?: "student" | "teacher" | "cr" | "gr" | "admin";
           status?: "active" | "removed";
           joined_at?: string;
           updated_at?: string;
         };
         Update: {
-          role?: "student" | "cr" | "gr" | "admin";
+          role?: "student" | "teacher" | "cr" | "gr" | "admin";
           status?: "active" | "removed";
           updated_at?: string;
         };

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { AssessmentCategory, PushStatus, UserRole } from "@/types";
 import { formatCategoryLabel } from "@/lib/dates";
+import { formatRoleLabel } from "@/lib/permissions";
 
 const CATEGORY_ICONS: Record<
   AssessmentCategory,
@@ -43,11 +44,12 @@ export function CategoryBadge({ category }: { category: AssessmentCategory }) {
 export function RoleBadge({ role }: { role: UserRole }) {
   const styles: Record<UserRole, string> = {
     admin: "bg-primary-container text-primary border-primary/25",
+    teacher: "bg-accent-container text-accent border-accent/30",
     cr: "bg-surface-container text-on-surface-muted border-outline",
     gr: "bg-surface-container text-on-surface-muted border-outline",
     student: "bg-surface-container text-on-surface-muted border-outline",
   };
-  const label = role === "student" ? "Student" : role === "admin" ? "Admin" : role.toUpperCase();
+  const label = formatRoleLabel(role);
 
   return (
     <span

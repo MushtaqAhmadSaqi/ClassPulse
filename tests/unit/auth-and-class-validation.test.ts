@@ -10,6 +10,7 @@ import {
   generateInviteCode,
   inviteCodeSchema,
   updateMemberRoleSchema,
+  userRoleSchema,
 } from "@/lib/validation/classes";
 import {
   notificationPreferencesSchema,
@@ -67,8 +68,17 @@ describe("class, invite, and notification validation", () => {
         semester: "Fall 2027",
       }).success
     ).toBe(true);
-    expect(updateMemberRoleSchema.safeParse({ role: "gr" }).success).toBe(true);
-    expect(updateMemberRoleSchema.safeParse({ role: "owner" }).success).toBe(false);
+    for (const role of ["student", "teacher", "cr", "gr", "admin"]) {
+      expect(userRoleSchema.safeParse(role).success, `userRoleSchema ${role}`).toBe(true);
+      expect(
+        updateMemberRoleSchema.safeParse({ role }).success,
+        `updateMemberRoleSchema ${role}`
+      ).toBe(true);
+    }
+    for (const invalidRole of ["owner", "dean", ""]) {
+      expect(userRoleSchema.safeParse(invalidRole).success).toBe(false);
+      expect(updateMemberRoleSchema.safeParse({ role: invalidRole }).success).toBe(false);
+    }
   });
 
   it("validates push subscriptions and notification preferences defaults", () => {
