@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { useUserRole } from "@/hooks/useUserRole";
-import { DEMO_USERS } from "@/lib/seedData";
+import { DEMO_PERSONAS } from "@/lib/seedData";
+import { formatRoleLabel } from "@/lib/permissions";
 import { formatShortDateTimePKT } from "@/lib/dates";
 import { RoleBadge, StatusPill } from "@/components/ui/Badge";
 import { Brand } from "@/components/ui/Brand";
@@ -143,8 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const roleTag =
-    role === "student" ? null : role === "admin" ? "Admin" : role.toUpperCase();
+  const roleTag = role === "student" ? null : formatRoleLabel(role);
 
   if (needsSignIn) {
     return (
@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>Settings</span>
             </Link>
 
-            {canViewRoster && (
+            {canViewRoster && !canManageAdmin && (
               <Link
                 href="/settings/roster"
                 aria-current={isRosterActive ? "page" : undefined}
@@ -303,19 +303,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Preview role
               </span>
               <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: "user-zainab", label: "Student" },
-                  { id: "user-ayesha", label: "CR" },
-                  { id: "user-bilal", label: "GR" },
-                  { id: "user-hamza", label: "Admin" },
-                ].map((persona) => {
-                  const active = currentUser.id === persona.id;
+                {DEMO_PERSONAS.map((persona) => {
+                  const active = currentUser.id === persona.userId;
                   return (
                     <button
-                      key={persona.id}
+                      key={persona.userId}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => switchPersona(persona.id)}
+                      onClick={() => switchPersona(persona.userId)}
                       className={`min-h-[44px] px-2 rounded-sm text-label-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                         active
                           ? "cp-selected"
@@ -344,8 +339,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="text-label-lg text-on-surface truncate">
                 {currentUser.name}
               </span>
-              <span className="text-body-sm text-on-surface-muted capitalize">
-                {role === "cr" || role === "gr" ? role.toUpperCase() : role}
+              <span className="text-body-sm text-on-surface-muted">
+                {formatRoleLabel(role)}
               </span>
             </div>
           </div>
@@ -423,39 +418,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Compact Mobile Persona Selector (demo mode only) */}
-            {showDemoRoleSwitcher && (
+            {/* Compact Mobile Persona Selector (demo mode only) or Role Badge */}
+            {showDemoRoleSwitcher ? (
               <div className="relative">
                 <select
                   aria-label="Preview role"
                   value={currentUser.id}
                   onChange={(e) => switchPersona(e.target.value)}
-                  className="min-h-[44px] max-w-[92px] appearance-none pl-2.5 pr-6 py-1 rounded-sm bg-surface border border-outline-control text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="min-h-[44px] max-w-[100px] appearance-none pl-2.5 pr-6 py-1 rounded-sm bg-surface border border-outline-control text-label-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
-                  {Object.values(DEMO_USERS).map((u) => {
-                    const label =
-                      u.id === "user-zainab"
-                        ? "Student"
-                        : u.id === "user-ayesha"
-                        ? "CR"
-                        : u.id === "user-bilal"
-                        ? "GR"
-                        : "Admin";
-                    return (
-                      <option key={u.id} value={u.id}>
-                        {label}
-                      </option>
-                    );
-                  })}
+                  {DEMO_PERSONAS.map((persona) => (
+                    <option key={persona.userId} value={persona.userId}>
+                      {persona.label}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown
                   aria-hidden="true"
                   className="size-3.5 text-on-surface-muted pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2"
                 />
               </div>
+            ) : (
+              <span className="hidden sm:inline-flex">
+                <RoleBadge role={role} />
+              </span>
             )}
 
-            <ThemeToggle className="hidden sm:inline-flex lg:hidden" />
+            <ThemeToggle className={showDemoRoleSwitcher ? "hidden sm:inline-flex lg:hidden" : "inline-flex lg:hidden"} />
 
             <button
               type="button"

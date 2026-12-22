@@ -1,24 +1,14 @@
 "use client";
 
 import { useClassPulse } from "@/context/ClassPulseContext";
+import { getPermissions } from "@/lib/permissions";
 
 export function useUserRole() {
-  const { currentRole, activeClass } = useClassPulse();
-  const isArchived = activeClass.status === "archived";
+  const { currentRole, activeClass, isOffline } = useClassPulse();
 
-  const isAdmin = currentRole === "admin";
-  const isRepresentative = currentRole === "cr" || currentRole === "gr";
-  const canPublish = (isAdmin || isRepresentative) && !isArchived;
-  const canViewRoster = isAdmin || isRepresentative;
-  const canManageAdmin = isAdmin;
-
-  return {
+  return getPermissions({
     role: currentRole,
-    isAdmin,
-    isRepresentative,
-    canPublish,
-    canViewRoster,
-    canManageAdmin,
-    isArchived,
-  };
+    classStatus: activeClass.status,
+    isOffline,
+  });
 }

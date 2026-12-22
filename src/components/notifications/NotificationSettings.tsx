@@ -410,12 +410,14 @@ export function NotificationSettings() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/join"
-            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            Join class
-          </Link>
+          {(!activeClass.id || activeClass.status === "archived") && (
+            <Link
+              href="/join"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-sm border border-outline-control bg-surface hover:bg-surface-container text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              Join class
+            </Link>
+          )}
           <Button variant="danger" onClick={handleSignOut}>
             <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>Sign out</span>

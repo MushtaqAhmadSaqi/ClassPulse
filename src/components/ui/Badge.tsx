@@ -43,10 +43,10 @@ export function CategoryBadge({ category }: { category: AssessmentCategory }) {
 
 export function RoleBadge({ role }: { role: UserRole }) {
   const styles: Record<UserRole, string> = {
-    admin: "bg-primary-container text-primary border-primary/25",
+    admin: "bg-primary-container text-on-primary-container border-primary/30",
     teacher: "bg-accent-container text-accent border-accent/30",
-    cr: "bg-surface-container text-on-surface-muted border-outline",
-    gr: "bg-surface-container text-on-surface-muted border-outline",
+    cr: "bg-urgency-upcoming-bg text-urgency-upcoming-text border-urgency-upcoming-border",
+    gr: "bg-urgency-upcoming-bg text-urgency-upcoming-text border-urgency-upcoming-border",
     student: "bg-surface-container text-on-surface-muted border-outline",
   };
   const label = formatRoleLabel(role);

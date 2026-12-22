@@ -3,9 +3,9 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProductionClassPulseProvider } from "@/context/ProductionClassPulseProvider";
-import { useClassPulse } from "@/context/ClassPulseContext";
+import { ClassPulseProvider, useClassPulse } from "@/context/ClassPulseContext";
 import { clearOfflineIdentity, readOfflineIdentity, saveOfflineIdentity } from "@/lib/pwa/offlineSession";
-import { DEFAULT_PREFERENCES } from "@/lib/seedData";
+import { DEFAULT_PREFERENCES, createSeedClasses, createSeedDeadlines, createSeedMembers, createSeedNotifications } from "@/lib/seedData";
 import type { AppState } from "@/lib/appState";
 
 vi.mock("@/lib/pwa/offlineStore", () => ({ clearUserOfflineSnapshots: vi.fn().mockResolvedValue(undefined), saveOfflineSnapshot: vi.fn().mockResolvedValue(undefined) }));
@@ -85,5 +85,167 @@ describe("verified production sessions", () => {
     expect(stored.classes.every(c => c.inviteCode === "")).toBe(true);
     expect(stored.members.every(m => m.userId === fixture.user.id && m.role === "student")).toBe(true);
     clearOfflineIdentity(); expect(readOfflineIdentity()).toBeNull();
+  });
+
+  it("shows Permission denied and refreshes session role when a mutation returns 403 mid-session", async () => {
+    const demotedFixture: AppState = {
+      ...fixture,
+      members: fixture.members.map((m) =>
+        m.classId === "class-one" ? { ...m, role: "student" } : m
+      ),
+    };
+    let sessionCalls = 0;
+    fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/session") {
+        sessionCalls += 1;
+        return Promise.resolve(Response.json(sessionCalls === 1 ? fixture : demotedFixture));
+      }
+      return Promise.resolve(
+        Response.json(
+          { error: "Manager access (Teacher, CR, GR, or Admin) is required.", code: "FORBIDDEN_MANAGER_REQUIRED" },
+          { status: 403 }
+        )
+      );
+    });
+    function DemotionProbe() {
+      const ctx = useClassPulse();
+      return (
+        <>
+          <p>{ctx.hydrated ? `${ctx.currentRole}:${ctx.activeClass.id}` : "Loading"}</p>
+          <button
+            onClick={() => {
+              void ctx.cancelDeadline("dl-1");
+            }}
+          >
+            Cancel deadline
+          </button>
+        </>
+      );
+    }
+    render(<ProductionClassPulseProvider><DemotionProbe /></ProductionClassPulseProvider>);
+    await screen.findByText("admin:class-one");
+    fireEvent.click(screen.getByText("Cancel deadline"));
+    await screen.findByText("Permission denied");
+    await screen.findByText("student:class-one");
+    expect(sessionCalls).toBe(2);
+  });
+
+  it("offers an Undo action on production completion toasts that reverses the PUT request", async () => {
+    const deadlineFixture: AppState = {
+      ...fixture,
+      deadlines: [
+        {
+          id: "dl-active-1",
+          classId: "class-one",
+          title: "Quiz 2: Graph Traversal",
+          course: "CS-301 Algorithms",
+          category: "quiz",
+          dueAt: new Date(Date.now() + 86400000).toISOString(),
+          instructions: "Cover BFS and DFS",
+          lifecycle: "active",
+          authorId: "real-user",
+          authorName: "Existing tester",
+          authorRole: "admin",
+          schedulingRevision: 1,
+          notifyOnCreate: true,
+          createdAt: "2026-12-08T00:00:00Z",
+          updatedAt: "2026-12-08T00:00:00Z",
+        },
+      ],
+    };
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === "/api/session" ? Response.json(deadlineFixture) : Response.json({ ok: true }))
+    );
+    function CompletionProbe() {
+      const ctx = useClassPulse();
+      return (
+        <>
+          <p>{ctx.hydrated ? "Ready" : "Loading"}</p>
+          <button onClick={() => ctx.toggleDeadlineDone("dl-active-1")}>Toggle done</button>
+        </>
+      );
+    }
+    render(<ProductionClassPulseProvider><CompletionProbe /></ProductionClassPulseProvider>);
+    await screen.findByText("Ready");
+    fireEvent.click(screen.getByText("Toggle done"));
+    const undoBtn = await screen.findByRole("button", { name: "Undo" });
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      const completionCalls = fetchMock.mock.calls.filter(([url]) => url === "/api/assignments/dl-active-1/completion");
+      expect(completionCalls).toHaveLength(2);
+      expect(JSON.parse(completionCalls[0][1].body)).toEqual({ isDone: true });
+      expect(JSON.parse(completionCalls[1][1].body)).toEqual({ isDone: false });
+    });
+  });
+
+  it("merges the Teacher demo persona into legacy localStorage and blocks unauthorized demo mutations", async () => {
+    vi.stubEnv("NEXT_PUBLIC_DEMO_MODE", "true");
+    const legacyState = {
+      currentUserId: "user-zainab",
+      activeClassId: "class-bscs-5a",
+      signedIn: true,
+      users: {
+        "user-zainab": {
+          id: "user-zainab",
+          name: "Zainab Tariq",
+          email: "zainab.tariq@nu.edu.pk",
+          avatarInitials: "ZT",
+          createdAt: "2026-09-01T08:00:00.000Z",
+        },
+      },
+      classes: createSeedClasses(),
+      members: createSeedMembers().filter((m) => m.userId !== "user-sana"),
+      deadlines: [
+        ...createSeedDeadlines(),
+        {
+          ...createSeedDeadlines()[0],
+          id: "dl-custom-local",
+          title: "Custom Local Deadline",
+        },
+      ],
+      completedByUser: { "user-zainab": [] },
+      notifications: createSeedNotifications(),
+      pushStatus: "not-enabled",
+      preferences: DEFAULT_PREFERENCES,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    localStorage.setItem("classpulse_app_state_v1", JSON.stringify(legacyState));
+    function DemoProbe() {
+      const ctx = useClassPulse();
+      return (
+        <>
+          <p>{ctx.hydrated ? `${ctx.currentUser.name}:${ctx.currentRole}:${ctx.deadlines.some(d => d.id === "dl-custom-local")}` : "Loading"}</p>
+          <button onClick={() => ctx.switchPersona("user-sana")}>Switch teacher</button>
+          <button
+            onClick={() => {
+              try {
+                void ctx.createDeadline({
+                  title: "Blocked Student Deadline",
+                  course: "CS-301",
+                  category: "quiz",
+                  dueAt: new Date(Date.now() + 86400000).toISOString(),
+                  instructions: "",
+                  notifyImmediately: false,
+                });
+              } catch {
+                // Expected denial
+              }
+            }}
+          >
+            Attempt publish
+          </button>
+        </>
+      );
+    }
+    try {
+      render(<ClassPulseProvider><DemoProbe /></ClassPulseProvider>);
+      await screen.findByText("Zainab Tariq:student:true");
+      fireEvent.click(screen.getByText("Attempt publish"));
+      await screen.findByText("Permission denied");
+      fireEvent.click(screen.getByText("Switch teacher"));
+      await screen.findByText("Dr. Sana Malik:teacher:true");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

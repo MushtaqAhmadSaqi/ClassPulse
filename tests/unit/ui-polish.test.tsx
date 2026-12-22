@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { RoleBadge } from "@/components/ui/Badge";
 import { ToastRegion } from "@/components/ui/ToastRegion";
 import { Modal } from "@/components/ui/Modal";
 import { RosterTable } from "@/components/classes/RosterTable";
@@ -73,12 +74,38 @@ describe("ToastRegion", () => {
     expect(screen.getByText("Marked done (Private to you)")).toBeTruthy();
     expect(screen.getByText("Quiz 2: Graph Traversal")).toBeTruthy();
 
+    expect(screen.getByRole("status")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith("t-1");
 
     fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
     expect(onDismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses role='alert' for error toasts and renders all five RoleBadge labels", () => {
+    render(
+      <>
+        <ToastRegion
+          toasts={[
+            { id: "t-err", title: "Permission denied", description: "Admin required", variant: "error" },
+            { id: "t-info", title: "Synced", variant: "default" },
+          ]}
+          onDismiss={vi.fn()}
+        />
+        <RoleBadge role="student" />
+        <RoleBadge role="teacher" />
+        <RoleBadge role="cr" />
+        <RoleBadge role="gr" />
+        <RoleBadge role="admin" />
+      </>
+    );
+
+    expect(screen.getByRole("alert").textContent).toContain("Permission denied");
+    expect(screen.getByRole("status").textContent).toContain("Synced");
+    for (const label of ["Student", "Teacher", "CR", "GR", "Admin"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
   });
 });
 

@@ -13,14 +13,20 @@ export default function RosterPage() {
   const { activeClass } = useClassPulse();
   const { canViewRoster, canManageAdmin } = useUserRole();
 
+  const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
   if (!canViewRoster) {
     return (
       <div className="max-w-lg mx-auto px-4 py-12">
         <StatusMessage
           icon={<ShieldAlert className="w-6 h-6" aria-hidden="true" />}
           tone="warning"
-          title="Representatives & Admins only"
-          description="Only CRs, GRs, and Class Admins can view the cohort roster."
+          title="Class managers only"
+          description={
+            showDemoControls
+              ? "Switch to Teacher, CR, GR, or Admin in the preview role switcher to view the cohort roster and invite code."
+              : "Only Teachers, CRs, GRs, and Class Admins can view the cohort roster and invite code."
+          }
           action={
             <Link
               href="/dashboard"

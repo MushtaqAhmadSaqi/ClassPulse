@@ -30,6 +30,14 @@ import {
   DEMO_USERS,
 } from "@/lib/seedData";
 import { generateInviteCode, normalizeInviteCode } from "@/lib/validation/classes";
+import {
+  canAdministerClass,
+  canManageDeadlines,
+  canMutateActiveClassAdmin,
+  canPurgeCancelledDeadline,
+  canTrackPersonalCompletion,
+  formatRoleLabel,
+} from "@/lib/permissions";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import { ProductionClassPulseProvider } from "@/context/ProductionClassPulseProvider";
 import { ToastRegion } from "@/components/ui/ToastRegion";
@@ -63,6 +71,7 @@ function buildInitialState(now: number = Date.now()): PersistedState {
     deadlines: createSeedDeadlines(now),
     completedByUser: {
       "user-zainab": ["dl-asg-2-complexity", "dl-arch-os-proj"],
+      "user-sana": ["dl-asg-2-complexity"],
       "user-ayesha": ["dl-asg-2-complexity"],
       "user-bilal": ["dl-asg-2-complexity"],
       "user-hamza": ["dl-asg-2-complexity", "dl-arch-os-proj"],
@@ -126,14 +135,14 @@ export interface ClassPulseContextValue {
   rotateInviteCode: (classId: string) => string | Promise<string>;
   updateMemberRole: (classId: string, userId: string, role: UserRole) => void | boolean | Promise<boolean>;
   removeMember: (classId: string, userId: string) => { ok: boolean; error?: string } | Promise<{ ok: boolean; error?: string }>;
-  toggleArchiveClass: (classId: string) => void | Promise<boolean>;
+  toggleArchiveClass: (classId: string) => void | boolean | Promise<boolean>;
 
   getDeadlineById: (id: string) => Deadline | undefined;
   toggleDeadlineDone: (id: string, silent?: boolean) => void;
   createDeadline: (payload: CreateDeadlinePayload) => Deadline | Promise<Deadline>;
   updateDeadline: (id: string, payload: CreateDeadlinePayload) => Deadline | null | Promise<Deadline | null>;
-  cancelDeadline: (id: string) => void | Promise<boolean>;
-  purgeDeadline: (id: string) => void | Promise<boolean>;
+  cancelDeadline: (id: string) => void | boolean | Promise<boolean>;
+  purgeDeadline: (id: string) => void | boolean | Promise<boolean>;
 
   setPushStatus: (status: PushStatus) => void;
   requestBrowserPushPermission: () => Promise<PushStatus>;
@@ -189,7 +198,26 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as PersistedState;
           if (parsed && parsed.classes?.length && parsed.users) {
-            setState(parsed);
+            const mergedUsers: Record<string, UserProfile> = {
+              ...DEMO_USERS,
+              ...parsed.users,
+            };
+            const existingMembers = Array.isArray(parsed.members) ? parsed.members : [];
+            const existingKeys = new Set(
+              existingMembers.map((m) => `${m.classId}:${m.userId}`)
+            );
+            const missingSeededMembers = createSeedMembers().filter(
+              (m) =>
+                Boolean(DEMO_USERS[m.userId]) &&
+                !existingKeys.has(`${m.classId}:${m.userId}`)
+            );
+            setState({
+              ...parsed,
+              users: mergedUsers,
+              members: missingSeededMembers.length
+                ? [...existingMembers, ...missingSeededMembers]
+                : existingMembers,
+            });
           } else {
             setState(buildInitialState(Date.now()));
           }
@@ -270,6 +298,21 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     );
   }, [state.members, activeClass.id]);
 
+  const isOffline = browserOffline || simulatedOffline;
+
+  const getRoleForClass = useCallback(
+    (classId: string): UserRole => {
+      const member = state.members.find(
+        (m) =>
+          m.classId === classId &&
+          m.userId === currentUser.id &&
+          m.status === "active"
+      );
+      return member?.role ?? "student";
+    },
+    [state.members, currentUser.id]
+  );
+
   const currentRole = useMemo<UserRole>(() => {
     const member = activeMembers.find((m) => m.userId === currentUser.id);
     if (member) return member.role;
@@ -318,7 +361,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
         )?.role ?? "student";
       pushToast({
         title: `Switched to ${target.name}`,
-        description: `Viewing as ${roleForToast.toUpperCase()}`,
+        description: `Viewing as ${formatRoleLabel(roleForToast)}`,
       });
     },
     [state.users, state.members, state.activeClassId, pushToast]
@@ -497,6 +540,24 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
 
   const createClass = useCallback(
     (payload: CreateClassPayload): CohortClass => {
+      const hasActiveAdmin = state.members.some(
+        (m) =>
+          m.userId === currentUser.id &&
+          m.status === "active" &&
+          canAdministerClass(m.role)
+      );
+      if (!hasActiveAdmin || isOffline) {
+        pushToast({
+          title: "Permission denied",
+          description: isOffline
+            ? "Reconnect before creating a class."
+            : "Admin access required",
+          variant: "error",
+        });
+        throw new Error(
+          isOffline ? "Reconnect before creating a class." : "Admin access required"
+        );
+      }
       const nowIso = new Date().toISOString();
       const newClass: CohortClass = {
         id: `class-${Date.now()}`,
@@ -532,12 +593,26 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       });
       return newClass;
     },
-    [currentUser, pushToast]
+    [state.members, currentUser, isOffline, pushToast]
   );
 
   const rotateInviteCode = useCallback(
     (classId: string): string => {
       const target = state.classes.find((c) => c.id === classId);
+      const role = getRoleForClass(classId);
+      if (!canMutateActiveClassAdmin(role, { classStatus: target?.status, isOffline })) {
+        const message = !canAdministerClass(role)
+          ? "Admin access required"
+          : target?.status === "archived"
+          ? "Archived classes cannot rotate invite codes."
+          : "Reconnect before rotating the invite code.";
+        pushToast({
+          title: "Permission denied",
+          description: message,
+          variant: "error",
+        });
+        throw new Error(message);
+      }
       const nextCode = generateInviteCode(target?.name ?? "CLASS");
       setState((prev) => ({
         ...prev,
@@ -552,11 +627,28 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       });
       return nextCode;
     },
-    [state.classes, pushToast]
+    [state.classes, getRoleForClass, isOffline, pushToast]
   );
 
   const updateMemberRole = useCallback(
     (classId: string, userId: string, role: UserRole) => {
+      const targetClass = state.classes.find((c) => c.id === classId);
+      const actorRole = getRoleForClass(classId);
+      if (
+        !canMutateActiveClassAdmin(actorRole, {
+          classStatus: targetClass?.status,
+          isOffline,
+        })
+      ) {
+        pushToast({
+          title: "Permission denied",
+          description: !canAdministerClass(actorRole)
+            ? "Admin access required"
+            : "Archived classes are read-only.",
+          variant: "error",
+        });
+        return false;
+      }
       const target = state.members.find(
         (m) => m.classId === classId && m.userId === userId && m.status === "active"
       );
@@ -573,15 +665,31 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast({
         title: "Role updated",
-        description: `${target?.name ?? "Member"} is now ${role.toUpperCase()}.`,
+        description: `${target?.name ?? "Member"} is now ${formatRoleLabel(role)}.`,
         variant: "success",
       });
+      return true;
     },
-    [state.members, pushToast]
+    [state.classes, state.members, getRoleForClass, isOffline, pushToast]
   );
 
   const removeMember = useCallback(
     (classId: string, userId: string): { ok: boolean; error?: string } => {
+      const targetClass = state.classes.find((c) => c.id === classId);
+      const actorRole = getRoleForClass(classId);
+      if (
+        !canMutateActiveClassAdmin(actorRole, {
+          classStatus: targetClass?.status,
+          isOffline,
+        })
+      ) {
+        return {
+          ok: false,
+          error: !canAdministerClass(actorRole)
+            ? "Admin access required"
+            : "Archived classes are read-only.",
+        };
+      }
       const classAdmins = state.members.filter(
         (m) => m.classId === classId && m.status === "active" && m.role === "admin"
       );
@@ -608,13 +716,23 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true };
     },
-    [state.members, pushToast]
+    [state.classes, state.members, getRoleForClass, isOffline, pushToast]
   );
 
   const toggleArchiveClass = useCallback(
     (classId: string) => {
       const target = state.classes.find((c) => c.id === classId);
-      if (!target) return;
+      if (!target) return false;
+      if (!canAdministerClass(getRoleForClass(classId)) || isOffline) {
+        pushToast({
+          title: "Permission denied",
+          description: isOffline
+            ? "Reconnect before updating class status."
+            : "Admin access required",
+          variant: "error",
+        });
+        return false;
+      }
       const nextStatus = target.status === "archived" ? "active" : "archived";
       setState((prev) => ({
         ...prev,
@@ -633,8 +751,9 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
             : "Enrollment and deadline publishing are active again.",
         variant: nextStatus === "archived" ? "warning" : "success",
       });
+      return true;
     },
-    [state.classes, pushToast]
+    [state.classes, getRoleForClass, isOffline, pushToast]
   );
 
   const getDeadlineById = useCallback(
@@ -646,6 +765,16 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     (id: string, silent = false) => {
       const target = state.deadlines.find((d) => d.id === id);
       if (!target) return;
+      const targetClass = state.classes.find((c) => c.id === target.classId);
+      if (
+        !canTrackPersonalCompletion(getRoleForClass(target.classId), {
+          classStatus: targetClass?.status,
+          isOffline,
+          deadlineLifecycle: target.lifecycle,
+        })
+      ) {
+        return;
+      }
       const wasDone = (state.completedByUser[currentUser.id] ?? []).includes(id);
 
       setState((prev) => {
@@ -687,11 +816,29 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [state.deadlines, state.completedByUser, currentUser.id, pushToast]
+    [state.deadlines, state.classes, state.completedByUser, currentUser.id, getRoleForClass, isOffline, pushToast]
   );
 
   const createDeadline = useCallback(
     (payload: CreateDeadlinePayload): Deadline => {
+      if (
+        !canManageDeadlines(currentRole, {
+          classStatus: activeClass.status,
+          isOffline,
+        })
+      ) {
+        const message = isOffline
+          ? "Reconnect before publishing a deadline."
+          : activeClass.status === "archived"
+          ? "Archived classes are read-only."
+          : "Only Teachers, CRs, GRs, and Admins can manage deadlines in an active class.";
+        pushToast({
+          title: "Permission denied",
+          description: message,
+          variant: "error",
+        });
+        throw new Error(message);
+      }
       const nowIso = new Date().toISOString();
       const newDeadline: Deadline = {
         id: `dl-${Date.now()}`,
@@ -719,7 +866,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
             classId: activeClass.id,
             kind: "published",
             title: `New deadline · ${newDeadline.title}`,
-            body: `${currentUser.name} (${currentRole.toUpperCase()}) posted for ${newDeadline.course}.`,
+            body: `${currentUser.name} (${formatRoleLabel(currentRole)}) posted for ${newDeadline.course}.`,
             createdAt: nowIso,
             read: false,
           }
@@ -743,13 +890,36 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       });
       return newDeadline;
     },
-    [activeClass.id, activeClass.name, currentUser, currentRole, pushToast]
+    [activeClass.id, activeClass.name, activeClass.status, currentUser, currentRole, isOffline, pushToast]
   );
 
   const updateDeadline = useCallback(
     (id: string, payload: CreateDeadlinePayload): Deadline | null => {
       const existing = state.deadlines.find((d) => d.id === id);
       if (!existing) return null;
+      const targetClass = state.classes.find((c) => c.id === existing.classId);
+      const actorRole = getRoleForClass(existing.classId);
+      if (
+        !canManageDeadlines(actorRole, {
+          classStatus: targetClass?.status,
+          isOffline,
+          deadlineLifecycle: existing.lifecycle,
+        })
+      ) {
+        const message = isOffline
+          ? "Reconnect before editing this deadline."
+          : existing.lifecycle === "cancelled"
+          ? "Cancelled deadlines are read-only."
+          : targetClass?.status === "archived"
+          ? "Archived classes are read-only."
+          : "Only Teachers, CRs, GRs, and Admins can manage deadlines in an active class.";
+        pushToast({
+          title: "Permission denied",
+          description: message,
+          variant: "error",
+        });
+        throw new Error(message);
+      }
       const nowIso = new Date().toISOString();
       const dueChanged =
         new Date(existing.dueAt).getTime() !== new Date(payload.dueAt).getTime();
@@ -775,7 +945,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
             classId: updated.classId,
             kind: "rescheduled",
             title: `Rescheduled · ${updated.title}`,
-            body: `${currentUser.name} (${currentRole.toUpperCase()}) updated the due date and reset future reminders.`,
+            body: `${currentUser.name} (${formatRoleLabel(actorRole)}) updated the due date and reset future reminders.`,
             createdAt: nowIso,
             read: false,
           }
@@ -799,13 +969,33 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       });
       return updated;
     },
-    [state.deadlines, currentUser.name, currentRole, pushToast]
+    [state.deadlines, state.classes, currentUser.name, getRoleForClass, isOffline, pushToast]
   );
 
   const cancelDeadline = useCallback(
     (id: string) => {
       const existing = state.deadlines.find((d) => d.id === id);
-      if (!existing) return;
+      if (!existing) return false;
+      const targetClass = state.classes.find((c) => c.id === existing.classId);
+      const actorRole = getRoleForClass(existing.classId);
+      if (
+        !canManageDeadlines(actorRole, {
+          classStatus: targetClass?.status,
+          isOffline,
+          deadlineLifecycle: existing.lifecycle,
+        })
+      ) {
+        pushToast({
+          title: "Permission denied",
+          description: isOffline
+            ? "Reconnect before cancelling this deadline."
+            : existing.lifecycle === "cancelled"
+            ? "Cancelled deadlines are read-only."
+            : "Only Teachers, CRs, GRs, and Admins can manage deadlines in an active class.",
+          variant: "error",
+        });
+        return false;
+      }
       const nowIso = new Date().toISOString();
       const alertItem: NotificationActivityItem = {
         id: `notif-${Date.now()}`,
@@ -813,7 +1003,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
         classId: existing.classId,
         kind: "cancelled",
         title: `Cancelled · ${existing.title}`,
-        body: `${currentUser.name} (${currentRole.toUpperCase()}) cancelled this deadline. Queued reminders withdrawn.`,
+        body: `${currentUser.name} (${formatRoleLabel(actorRole)}) cancelled this deadline. Queued reminders withdrawn.`,
         createdAt: nowIso,
         read: false,
       };
@@ -825,7 +1015,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
                 ...d,
                 lifecycle: "cancelled",
                 cancelledByName: currentUser.name,
-                cancelledByRole: currentRole,
+                cancelledByRole: actorRole,
                 cancelledAt: nowIso,
                 updatedAt: nowIso,
               }
@@ -836,26 +1026,47 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast({
         title: "Deadline cancelled",
-        description: `${activeClass.name} has been notified and queued reminders withdrawn.`,
+        description: `${targetClass?.name ?? activeClass.name} has been notified and queued reminders withdrawn.`,
         variant: "warning",
       });
+      return true;
     },
-    [state.deadlines, currentUser.name, currentRole, activeClass.name, pushToast]
+    [state.deadlines, state.classes, currentUser.name, getRoleForClass, isOffline, activeClass.name, pushToast]
   );
 
   const purgeDeadline = useCallback(
     (id: string) => {
       const existing = state.deadlines.find((d) => d.id === id);
+      if (!existing) return false;
+      if (
+        !canPurgeCancelledDeadline(
+          getRoleForClass(existing.classId),
+          existing.lifecycle,
+          { isOffline }
+        )
+      ) {
+        pushToast({
+          title: "Permission denied",
+          description: !canAdministerClass(getRoleForClass(existing.classId))
+            ? "Admin access required"
+            : existing.lifecycle !== "cancelled"
+            ? "Only soft-cancelled records may be purged."
+            : "Reconnect before purging this record.",
+          variant: "error",
+        });
+        return false;
+      }
       setState((prev) => ({
         ...prev,
         deadlines: prev.deadlines.filter((d) => d.id !== id),
       }));
       pushToast({
         title: "Record permanently purged",
-        description: existing?.title,
+        description: existing.title,
       });
+      return true;
     },
-    [state.deadlines, pushToast]
+    [state.deadlines, getRoleForClass, isOffline, pushToast]
   );
 
   const setPushStatus = useCallback((status: PushStatus) => {
@@ -1015,7 +1226,7 @@ function DemoClassPulseProvider({ children }: { children: React.ReactNode }) {
     pushStatus: state.pushStatus,
     preferences: state.preferences,
     lastSyncedAt: state.lastSyncedAt,
-    isOffline: browserOffline || simulatedOffline,
+    isOffline,
     simulatedOffline,
     toasts,
     dismissToast,

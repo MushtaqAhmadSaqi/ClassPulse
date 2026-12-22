@@ -20,7 +20,12 @@ export function OfflineDeadlineFeed() {
   const [previewMode, setPreviewMode] = useState<"auto" | "cached" | "first-use">(
     "auto"
   );
-  const [nowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const showDemoControls = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 

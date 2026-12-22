@@ -5,6 +5,7 @@ import { AlertTriangle, WifiOff } from "lucide-react";
 import { ClassPulseContext, type ClassPulseContextValue, type CreateClassPayload, type CreateDeadlinePayload } from "@/context/ClassPulseContext";
 import { type AppState, mapClass, mapDeadline } from "@/lib/appState";
 import { DEFAULT_PREFERENCES } from "@/lib/seedData";
+import { canTrackPersonalCompletion } from "@/lib/permissions";
 import { clearUserOfflineSnapshots, saveOfflineSnapshot } from "@/lib/pwa/offlineStore";
 import { clearOfflineIdentity, readOfflineIdentity, saveOfflineIdentity } from "@/lib/pwa/offlineSession";
 import { Button } from "@/components/ui/Button";
@@ -14,10 +15,28 @@ import type { CohortClass, NotificationActivityItem, NotificationPreferences, Pu
 const NO_CLASS: CohortClass = { id: "", name: "No class joined", department: "", semester: "", inviteCode: "", status: "active", ownerId: "", createdAt: "" };
 const NO_USER: UserProfile = { id: "", name: "", email: "", avatarInitials: "", createdAt: "" };
 
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export async function requestJson(path: string, method = "GET", body?: unknown) {
   const response = await fetch(path, { method, cache: "no-store", headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? "The request failed. Please try again.");
+  if (!response.ok) {
+    throw new ApiRequestError(
+      response.status,
+      result.error ?? "The request failed. Please try again.",
+      typeof result.code === "string" ? result.code : undefined
+    );
+  }
   return result;
 }
 
@@ -41,9 +60,6 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     setToasts(prev => [...prev.slice(-2), { ...toast, id }]);
     window.setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 6000);
   }, []);
-  const reportError = useCallback((error: unknown) => {
-    pushToast({ title: "Changes were not saved", description: error instanceof Error ? error.message : "Please try again.", variant: "error" });
-  }, [pushToast]);
 
   const refresh = useCallback(async () => {
     const requestGeneration = ++generation.current;
@@ -83,6 +99,15 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
       if (requestGeneration === generation.current) setHydrated(true);
     }
   }, []);
+
+  const reportError = useCallback((error: unknown) => {
+    if (error instanceof ApiRequestError && error.status === 403) {
+      pushToast({ title: "Permission denied", description: error.message, variant: "error" });
+      void refresh();
+      return;
+    }
+    pushToast({ title: "Changes were not saved", description: error instanceof Error ? error.message : "Please try again.", variant: "error" });
+  }, [pushToast, refresh]);
 
   useEffect(() => {
     // Old preview state is never an authentication source in production.
@@ -176,13 +201,36 @@ export function ProductionClassPulseProvider({ children }: { children: React.Rea
     window.location.assign(new URL("/login", window.location.origin).href);
   };
   const toggleDeadlineDone = (id: string, silent = false) => {
-    if (completionPending.current.has(id) || activeClass.status === "archived" || offline) return;
-    const deadline = activeClassDeadlines.find(d => d.id === id && d.lifecycle === "active");
-    if (!deadline) return;
+    if (completionPending.current.has(id)) return;
+    const deadline = activeClassDeadlines.find(d => d.id === id);
+    if (
+      !deadline ||
+      !canTrackPersonalCompletion(currentRole, {
+        classStatus: activeClass.status,
+        isOffline: offline,
+        deadlineLifecycle: deadline.lifecycle,
+      })
+    ) {
+      return;
+    }
     const done = !completedIds.includes(id);
     completionPending.current.add(id);
     void mutate(`/api/assignments/${id}/completion`, "PUT", { isDone: done }).then(() => {
-      if (!silent) pushToast({ title: done ? "Marked done (Private to you)" : "Marked not done", description: deadline.title });
+      if (!silent) {
+        pushToast({
+          title: done ? "Marked done (Private to you)" : "Marked not done",
+          description: deadline.title,
+          variant: done ? "success" : "default",
+          actionLabel: "Undo",
+          onAction: () => {
+            if (completionPending.current.has(id)) return;
+            completionPending.current.add(id);
+            void mutate(`/api/assignments/${id}/completion`, "PUT", { isDone: !done })
+              .catch(reportError)
+              .finally(() => completionPending.current.delete(id));
+          },
+        });
+      }
     }).catch(reportError).finally(() => completionPending.current.delete(id));
   };
   const requestBrowserPushPermission = async (): Promise<PushStatus> => {

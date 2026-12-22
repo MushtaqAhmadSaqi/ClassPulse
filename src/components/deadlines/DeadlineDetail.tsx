@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Ban,
+  CalendarClock,
   CalendarPlus,
   Check,
   Clock,
@@ -12,14 +13,16 @@ import {
   ExternalLink,
   Pencil,
   Trash2,
+  WifiOff,
 } from "lucide-react";
 import { useClassPulse } from "@/context/ClassPulseContext";
+import { canManageDeadlines, formatRoleLabel } from "@/lib/permissions";
 import {
   buildIcsCalendarFile,
   formatDueDatePKT,
   formatShortDateTimePKT,
 } from "@/lib/dates";
-import { CategoryBadge, CategoryIcon } from "@/components/ui/Badge";
+import { CategoryBadge, CategoryIcon, RoleBadge } from "@/components/ui/Badge";
 import { SafeMarkdown } from "@/components/ui/SafeMarkdown";
 import { Button } from "@/components/ui/Button";
 import { CountdownBadge } from "@/components/deadlines/CountdownBadge";
@@ -51,6 +54,7 @@ export function DeadlineDetail({
   } = useClassPulse();
 
   const [editOpen, setEditOpen] = useState(false);
+  const [editMode, setEditMode] = useState<"full" | "reschedule">("full");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [actionFeedback, setActionFeedback] = useState("");
@@ -97,11 +101,11 @@ export function DeadlineDetail({
   const isCancelled = deadline.lifecycle === "cancelled";
   const isDone = completedIds.includes(deadline.id);
   const isReadOnly = cohort.status === "archived" || isOffline;
-  const canPublishInCohort =
-    cohortMember.role === "admin" ||
-    cohortMember.role === "cr" ||
-    cohortMember.role === "gr";
-  const canManage = canPublishInCohort && !isReadOnly;
+  const canManage = canManageDeadlines(cohortMember.role, {
+    classStatus: cohort.status,
+    isOffline,
+    deadlineLifecycle: deadline.lifecycle,
+  });
 
   const handleCopyLink = async () => {
     try {
@@ -137,6 +141,19 @@ export function DeadlineDetail({
       <p className="text-body-sm text-on-surface-muted">
         {cohort.name} · {cohort.semester}{cohort.status === "archived" ? " · Archived" : ""}
       </p>
+      {/* Offline Read-Only Notice */}
+      {isOffline && !isCancelled && (
+        <div
+          role="status"
+          className="p-3 rounded-md bg-warning-banner-bg border-2 border-warning-border text-warning-banner-text flex items-center gap-2.5"
+        >
+          <WifiOff className="size-4 shrink-0" aria-hidden="true" />
+          <p className="text-body-sm">
+            Offline read-only view. Reconnect to mark done or edit this deadline.
+          </p>
+        </div>
+      )}
+
       {/* Cancelled Banner */}
       {isCancelled && (
         <div
@@ -153,7 +170,7 @@ export function DeadlineDetail({
             </p>
             <p className="text-body-sm text-status-cancelled-text">
               {deadline.cancelledByName ?? deadline.authorName} (
-              {(deadline.cancelledByRole ?? deadline.authorRole).toUpperCase()})
+              {formatRoleLabel(deadline.cancelledByRole ?? deadline.authorRole)})
               cancelled this deadline. No submission is needed.
             </p>
           </div>
@@ -259,8 +276,9 @@ export function DeadlineDetail({
 
         {/* Metadata */}
         <div className="pt-2 border-t border-outline flex flex-wrap items-center justify-between gap-2 text-body-sm text-on-surface-muted">
-          <span>
-            Posted by {deadline.authorName} · {deadline.authorRole.toUpperCase()}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>Posted by {deadline.authorName}</span>
+            <RoleBadge role={deadline.authorRole} />
           </span>
           <span className="tabular-nums">
             Updated {formatShortDateTimePKT(deadline.updatedAt)}
@@ -311,8 +329,24 @@ export function DeadlineDetail({
           Return to deadlines
         </Button>
       ) : canManage && (
-        <div className="grid grid-cols-[1fr_1.35fr] gap-2.5 border-t border-outline pt-4">
-          <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-t border-outline pt-4">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setEditMode("reschedule");
+              setEditOpen(true);
+            }}
+          >
+            <CalendarClock className="w-4 h-4" aria-hidden="true" />
+            <span>Reschedule</span>
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setEditMode("full");
+              setEditOpen(true);
+            }}
+          >
             <Pencil className="w-4 h-4" aria-hidden="true" />
             <span>Edit</span>
           </Button>
@@ -325,8 +359,12 @@ export function DeadlineDetail({
 
       <AddDeadlineModal
         open={editOpen}
-        onClose={() => setEditOpen(false)}
+        onClose={() => {
+          setEditOpen(false);
+          setEditMode("full");
+        }}
         editingDeadline={deadline}
+        initialMode={editMode}
       />
 
       <CancelDeadlineDialog

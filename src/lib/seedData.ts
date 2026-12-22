@@ -5,7 +5,9 @@ import type {
   NotificationActivityItem,
   NotificationPreferences,
   UserProfile,
+  UserRole,
 } from "@/types";
+import { formatRoleLabel } from "@/lib/permissions";
 
 export const DEMO_USERS: Record<string, UserProfile> = {
   "user-zainab": {
@@ -13,6 +15,13 @@ export const DEMO_USERS: Record<string, UserProfile> = {
     name: "Zainab Tariq",
     email: "zainab.tariq@nu.edu.pk",
     avatarInitials: "ZT",
+    createdAt: "2026-09-01T08:00:00.000Z",
+  },
+  "user-sana": {
+    id: "user-sana",
+    name: "Dr. Sana Malik",
+    email: "sana.malik@nu.edu.pk",
+    avatarInitials: "SM",
     createdAt: "2026-09-01T08:00:00.000Z",
   },
   "user-ayesha": {
@@ -37,6 +46,18 @@ export const DEMO_USERS: Record<string, UserProfile> = {
     createdAt: "2026-09-01T08:00:00.000Z",
   },
 };
+
+export const DEMO_PERSONAS: ReadonlyArray<{
+  userId: string;
+  role: UserRole;
+  label: string;
+}> = [
+  { userId: "user-zainab", role: "student", label: formatRoleLabel("student") },
+  { userId: "user-sana", role: "teacher", label: formatRoleLabel("teacher") },
+  { userId: "user-ayesha", role: "cr", label: formatRoleLabel("cr") },
+  { userId: "user-bilal", role: "gr", label: formatRoleLabel("gr") },
+  { userId: "user-hamza", role: "admin", label: formatRoleLabel("admin") },
+];
 
 export function createSeedClasses(): CohortClass[] {
   return [
@@ -74,6 +95,16 @@ export function createSeedMembers(): ClassMember[] {
       role: "admin",
       status: "active",
       joinedAt: "2027-01-15T09:00:00.000Z",
+    },
+    {
+      id: "mem-teacher-1",
+      classId: "class-bscs-5a",
+      userId: "user-sana",
+      name: "Dr. Sana Malik",
+      email: "sana.malik@nu.edu.pk",
+      role: "teacher",
+      status: "active",
+      joinedAt: "2027-01-15T09:02:00.000Z",
     },
     {
       id: "mem-2",
@@ -155,6 +186,16 @@ export function createSeedMembers(): ClassMember[] {
       role: "admin",
       status: "active",
       joinedAt: "2026-08-20T09:00:00.000Z",
+    },
+    {
+      id: "mem-arch-3",
+      classId: "class-bscs-4b",
+      userId: "user-sana",
+      name: "Dr. Sana Malik",
+      email: "sana.malik@nu.edu.pk",
+      role: "teacher",
+      status: "active",
+      joinedAt: "2026-08-20T09:05:00.000Z",
     },
   ];
 }
@@ -270,9 +311,9 @@ export function createSeedDeadlines(baseMs: number = Date.now()): Deadline[] {
       instructions:
         "Cumulative exam covering asymptotic bounds, divide-and-conquer, greedy algorithms, and graph traversal.\n\n- Venue: Main Auditorium Hall B\n- Arrive 15 minutes early with admit card",
       lifecycle: "active",
-      authorId: "user-ayesha",
-      authorName: "Ayesha Khan",
-      authorRole: "cr",
+      authorId: "user-sana",
+      authorName: "Dr. Sana Malik",
+      authorRole: "teacher",
       schedulingRevision: 1,
       notifyOnCreate: true,
       createdAt: new Date(baseMs - 7 * day).toISOString(),

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Archive, CalendarClock, CheckCircle2, ChevronDown, Clock3, FilterX, Plus, WifiOff } from "lucide-react";
 import type { AssessmentCategory, DashboardTab, Deadline } from "@/types";
@@ -12,6 +12,7 @@ import { DeadlineCard } from "@/components/deadlines/DeadlineCard";
 import { DeadlineFeedLoading } from "@/components/deadlines/DeadlineFeedLoading";
 import { AddDeadlineModal } from "@/components/deadlines/AddDeadlineModal";
 import { NotificationBanner } from "@/components/notifications/NotificationBanner";
+import { RoleBadge } from "@/components/ui/Badge";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { Button } from "@/components/ui/Button";
 import { useClassPulse } from "@/context/ClassPulseContext";
@@ -81,7 +82,7 @@ function LoadedDeadlineFeed() {
     filterDeadlines,
     toggleDeadlineDone,
   } = useAssignments();
-  const { canPublish, isArchived } = useUserRole();
+  const { role, canPublish, isArchived } = useUserRole();
 
   const [tab, setTab] = useState<DashboardTab>("upcoming");
   const [course, setCourse] = useState<string>("ALL");
@@ -89,8 +90,32 @@ function LoadedDeadlineFeed() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("due-asc");
   const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"full" | "reschedule">("full");
   const [editingDeadline, setEditingDeadline] = useState<Deadline | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
+
+  useEffect(() => {
+    if (!canPublish) return;
+    const handleNewShortcut = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() === "n" &&
+        !event.defaultPrevented &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        event.target instanceof HTMLElement &&
+        !event.target.closest("input, textarea, select, [contenteditable], [role='dialog']") &&
+        !document.querySelector("[aria-modal='true']")
+      ) {
+        event.preventDefault();
+        setEditingDeadline(null);
+        setFormMode("full");
+        setFormOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleNewShortcut);
+    return () => window.removeEventListener("keydown", handleNewShortcut);
+  }, [canPublish]);
 
   const filtered = useMemo(
     () => filterDeadlines({ tab, course, category, query, sort }),
@@ -124,11 +149,19 @@ function LoadedDeadlineFeed() {
 
   const openCreate = () => {
     setEditingDeadline(null);
+    setFormMode("full");
     setFormOpen(true);
   };
 
   const openEdit = (deadline: Deadline) => {
     setEditingDeadline(deadline);
+    setFormMode("full");
+    setFormOpen(true);
+  };
+
+  const openReschedule = (deadline: Deadline) => {
+    setEditingDeadline(deadline);
+    setFormMode("reschedule");
     setFormOpen(true);
   };
 
@@ -143,6 +176,7 @@ function LoadedDeadlineFeed() {
       featured={featured}
       onToggleDone={toggleDeadlineDone}
       onEdit={openEdit}
+      onReschedule={openReschedule}
     />
   );
 
@@ -150,14 +184,19 @@ function LoadedDeadlineFeed() {
     <div className="cp-content cp-page cp-stack">
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <p className="mb-2 text-label-md text-primary [overflow-wrap:anywhere]">
-            {activeClass.name} <span aria-hidden="true">·</span> {activeClass.semester}
-          </p>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <p className="text-label-md text-primary [overflow-wrap:anywhere]">
+              {activeClass.name} <span aria-hidden="true">·</span> {activeClass.semester}
+            </p>
+            <span className="lg:hidden">
+              <RoleBadge role={role} />
+            </span>
+          </div>
           <h1 className="cp-page-title">Deadlines</h1>
           <p className="mt-2 text-body-md text-on-surface-muted">Your class schedule and private progress.</p>
         </div>
         {canPublish && (
-          <Button onClick={openCreate}>
+          <Button onClick={openCreate} className="w-full sm:w-auto">
             <Plus className="size-[18px]" aria-hidden="true" />
             Add deadline
           </Button>
@@ -292,6 +331,18 @@ function LoadedDeadlineFeed() {
                 document.getElementById(`deadlines-tab-${tab}`)?.focus();
               }}>Clear filters</Button>}
             />
+          ) : tab === "upcoming" && canPublish ? (
+            <StatusMessage
+              icon={<CalendarClock className="size-6" aria-hidden="true" />}
+              title="All caught up"
+              description={`There are no upcoming deadlines for ${activeClass.name}. Publish the next assignment, quiz, lab, or exam.`}
+              action={
+                <Button onClick={openCreate}>
+                  <Plus className="size-[18px]" aria-hidden="true" />
+                  Publish first deadline
+                </Button>
+              }
+            />
           ) : (
             <StatusMessage
               icon={<CheckCircle2 className="size-6" aria-hidden="true" />}
@@ -354,8 +405,11 @@ function LoadedDeadlineFeed() {
         onClose={() => {
           setFormOpen(false);
           setEditingDeadline(null);
+          setFormMode("full");
         }}
         editingDeadline={editingDeadline}
+        defaultCourse={course !== "ALL" ? course : undefined}
+        initialMode={formMode}
       />
     </div>
   );

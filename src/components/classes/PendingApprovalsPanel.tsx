@@ -5,6 +5,7 @@ import { CheckCircle2, RefreshCw, UserX } from "lucide-react";
 import type { UserRole } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
 import { formatShortDateTimePKT } from "@/lib/dates";
+import { ASSIGNABLE_ROLE_OPTIONS, formatRoleLabel } from "@/lib/permissions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
@@ -84,7 +85,7 @@ export function PendingApprovalsPanel() {
       await refreshSession();
       pushToast({
         title: `Approved ${item.name}`,
-        description: `Added to ${activeClass.name} as ${role.toUpperCase()}.`,
+        description: `Added to ${activeClass.name} as ${formatRoleLabel(role)}.`,
         variant: "success",
       });
     } catch (err) {
@@ -224,10 +225,11 @@ export function PendingApprovalsPanel() {
                     }
                     containerClassName="w-28"
                   >
-                    <option value="student">Student</option>
-                    <option value="cr">CR</option>
-                    <option value="gr">GR</option>
-                    <option value="admin">Admin</option>
+                    {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </Select>
 
                   <Button

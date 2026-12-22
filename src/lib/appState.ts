@@ -23,7 +23,7 @@ export function mapDeadline(row: Row<"assignments">, members: ClassMember[] = []
   return { id: row.id, classId: row.class_id, title: row.title, course: row.course,
     category: row.category, dueAt: row.due_at, instructions: row.instructions,
     portalUrl: row.portal_url ?? undefined, lifecycle: row.lifecycle,
-    authorId: row.author_id, authorName: author?.name ?? "Class representative", authorRole: author?.role ?? "cr",
+    authorId: row.author_id, authorName: author?.name ?? "Class manager", authorRole: author?.role ?? "cr",
     cancelledByName: cancelledBy?.name, cancelledByRole: cancelledBy?.role,
     cancelledAt: row.cancelled_at ?? undefined, schedulingRevision: row.scheduling_revision,
     notifyOnCreate: row.notify_on_create ?? false, createdAt: row.created_at, updatedAt: row.updated_at };

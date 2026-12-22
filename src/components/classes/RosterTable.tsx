@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Search, UserMinus, X } from "lucide-react";
 import type { ClassMember, UserRole } from "@/types";
 import { useClassPulse } from "@/context/ClassPulseContext";
+import { ASSIGNABLE_ROLE_OPTIONS, formatRoleLabel } from "@/lib/permissions";
 import { RoleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -98,8 +99,8 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
           </h2>
           <p className="text-body-sm text-on-surface-muted">
             {isAdminView
-              ? "Promote CR/GR representatives or remove members."
-              : "Read-only member list for class representatives. Private emails are hidden."}
+              ? "Promote Teachers, CR/GR representatives, or remove members."
+              : "Read-only member list for class managers. Private emails are hidden."}
           </p>
         </div>
 
@@ -143,10 +144,11 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
             containerClassName="w-36"
           >
             <option value="ALL">All roles</option>
-            <option value="admin">Admin</option>
-            <option value="cr">CR</option>
-            <option value="gr">GR</option>
-            <option value="student">Student</option>
+            {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </Select>
         </div>
       </div>
@@ -228,10 +230,11 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                         }}
                         containerClassName="w-32"
                       >
-                        <option value="admin">Admin</option>
-                        <option value="cr">CR</option>
-                        <option value="gr">GR</option>
-                        <option value="student">Student</option>
+                        {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </Select>
                     ) : (
                       <RoleBadge role={member.role} />
@@ -304,10 +307,11 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
                     }}
                     containerClassName="flex-1"
                   >
-                    <option value="admin">Admin</option>
-                    <option value="cr">CR</option>
-                    <option value="gr">GR</option>
-                    <option value="student">Student</option>
+                    {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </Select>
                   <Button
                     variant="danger"
@@ -354,19 +358,9 @@ export function RosterTable({ isAdminView = false }: { isAdminView?: boolean }) 
           <p className="text-body-sm text-on-surface-muted">
             Change <strong>{pendingRoleChange?.member.name}</strong>&apos;s role in{" "}
             {activeClass.name} from{" "}
-            <strong>
-              {pendingRoleChange?.member.role === "cr" ||
-              pendingRoleChange?.member.role === "gr"
-                ? pendingRoleChange.member.role.toUpperCase()
-                : pendingRoleChange?.member.role}
-            </strong>{" "}
+            <strong>{formatRoleLabel(pendingRoleChange?.member.role)}</strong>{" "}
             to{" "}
-            <strong>
-              {pendingRoleChange?.nextRole === "cr" ||
-              pendingRoleChange?.nextRole === "gr"
-                ? pendingRoleChange.nextRole.toUpperCase()
-                : pendingRoleChange?.nextRole}
-            </strong>
+            <strong>{formatRoleLabel(pendingRoleChange?.nextRole)}</strong>
             ? Permissions update immediately.
           </p>
           <div className="flex flex-col gap-2">

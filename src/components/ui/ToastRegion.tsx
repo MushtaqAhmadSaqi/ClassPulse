@@ -40,7 +40,6 @@ export function ToastRegion({
   return (
     <div
       aria-live="polite"
-      aria-atomic="true"
       className="fixed bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-6 right-4 lg:right-6 z-[90] flex flex-col gap-2.5 max-w-[360px] w-[calc(100vw-2rem)] pointer-events-none"
     >
       {toasts.map((toast) => {
@@ -49,6 +48,7 @@ export function ToastRegion({
         return (
           <div
             key={toast.id}
+            role={variant === "error" ? "alert" : "status"}
             className={`pointer-events-auto cp-animate-sheet bg-surface text-on-surface rounded-md px-3.5 py-3 shadow-[var(--cp-shadow-overlay)] border border-outline border-l-4 ${accent} flex items-start justify-between gap-2.5`}
           >
             <div className="flex min-w-0 flex-1 items-start gap-2.5 pt-0.5">
