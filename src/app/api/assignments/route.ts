@@ -5,25 +5,34 @@ import { isSupabaseConfigured } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import { listClassAssignments, publishAssignment } from "@/lib/server/assignments";
 import { dispatchPendingNotificationJobs } from "@/lib/server/notificationDispatch";
-import { canPublishDeadlines, requireActiveMembership, isMembershipClassActive } from "@/lib/server/authorization";
+import {
+  canManageDeadlines,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  getMembershipClassStatus,
+  isDemoModeEnabled,
+  requireActiveMembership,
+  unauthorizedResponse,
+} from "@/lib/server/authorization";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const classId = url.searchParams.get("classId") ?? "class-bscs-5a";
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     const items = createSeedDeadlines().filter((d) => d.classId === classId);
     return NextResponse.json({ assignments: items, mode: "local" });
   }
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, user.id);
   if (!membership) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
   }
 
   const assignments = await listClassAssignments(classId);
@@ -45,6 +54,7 @@ export async function POST(request: Request) {
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json(
       {
         assignment: {
@@ -61,16 +71,25 @@ export async function POST(request: Request) {
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const classId = String((body as Record<string, unknown>).classId ?? "").trim();
   if (!classId) {
-    return NextResponse.json({ error: "Class ID is required" }, { status: 400 });
+    return NextResponse.json({ error: "Class ID is required", code: "VALIDATION_ERROR" }, { status: 400 });
   }
   const membership = await requireActiveMembership(classId, user.id);
-  if (!membership || !canPublishDeadlines(membership.role) || !isMembershipClassActive(membership)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!membership) {
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
+  }
+  if (!canManageDeadlines(membership.role)) {
+    return forbiddenResponse(
+      "FORBIDDEN_MANAGER_REQUIRED",
+      "Manager access (Teacher, CR, GR, or Admin) is required."
+    );
+  }
+  if (!canManageDeadlines(membership.role, { classStatus: getMembershipClassStatus(membership) })) {
+    return forbiddenResponse("CLASS_ARCHIVED", "Archived classes are read-only.");
   }
 
   const created = await publishAssignment(classId, user.id, validation.data);

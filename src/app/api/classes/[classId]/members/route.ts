@@ -7,8 +7,12 @@ import {
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import {
   canAdministerClass,
-  canPublishDeadlines,
+  canViewClassRoster,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  isDemoModeEnabled,
   requireActiveMembership,
+  unauthorizedResponse,
 } from "@/lib/server/authorization";
 
 export async function GET(
@@ -18,6 +22,7 @@ export async function GET(
   const { classId } = await params;
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     const members = createSeedMembers()
       .filter((m) => m.classId === classId && m.status === "active")
       .map(({ id, userId, name, role, joinedAt }) => ({
@@ -32,12 +37,18 @@ export async function GET(
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, user.id);
-  if (!membership || !canPublishDeadlines(membership.role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!membership) {
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
+  }
+  if (!canViewClassRoster(membership.role)) {
+    return forbiddenResponse(
+      "FORBIDDEN_MANAGER_REQUIRED",
+      "Manager access (Teacher, CR, GR, or Admin) is required."
+    );
   }
 
   const supabase = await createSupabaseServerClient();

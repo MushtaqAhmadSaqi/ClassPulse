@@ -6,15 +6,20 @@ import {
 } from "@/lib/server/supabaseServer";
 import { createSupabaseWorkerClient } from "@/lib/server/supabaseWorker";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
+import { userRoleSchema } from "@/lib/validation/classes";
 import {
   canAdministerClass,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  isDemoModeEnabled,
   isMembershipClassActive,
   requireActiveMembership,
+  unauthorizedResponse,
 } from "@/lib/server/authorization";
 
 const approveSchema = z.object({
   userId: z.string().uuid(),
-  role: z.enum(["student", "cr", "gr", "admin"]).default("student"),
+  role: userRoleSchema.default("student"),
 });
 
 const declineSchema = z.object({
@@ -28,17 +33,18 @@ export async function GET(
   const { classId } = await params;
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({ pending: [] });
   }
 
   const actor = await getAuthenticatedSessionUser();
   if (!actor) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, actor.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
   }
 
   const worker = createSupabaseWorkerClient();
@@ -112,6 +118,7 @@ export async function POST(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({
       approved: true,
       userId: parsed.data.userId,
@@ -122,19 +129,15 @@ export async function POST(
 
   const actor = await getAuthenticatedSessionUser();
   if (!actor) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, actor.id);
-  if (
-    !membership ||
-    !canAdministerClass(membership.role) ||
-    !isMembershipClassActive(membership)
-  ) {
-    return NextResponse.json(
-      { error: "Admin access required" },
-      { status: 403 }
-    );
+  if (!membership || !canAdministerClass(membership.role)) {
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
+  }
+  if (!isMembershipClassActive(membership)) {
+    return forbiddenResponse("CLASS_ARCHIVED", "Archived classes are read-only.");
   }
 
   const worker = createSupabaseWorkerClient();
@@ -206,6 +209,7 @@ export async function DELETE(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({
       declined: true,
       userId: parsed.data.userId,
@@ -215,15 +219,12 @@ export async function DELETE(
 
   const actor = await getAuthenticatedSessionUser();
   if (!actor) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, actor.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json(
-      { error: "Admin access required" },
-      { status: 403 }
-    );
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
   }
 
   const worker = createSupabaseWorkerClient();

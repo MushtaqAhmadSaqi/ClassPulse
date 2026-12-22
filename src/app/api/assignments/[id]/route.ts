@@ -9,9 +9,15 @@ import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import { dispatchPendingNotificationJobs } from "@/lib/server/notificationDispatch";
 import {
   canAdministerClass,
-  canPublishDeadlines,
-  requireActiveMembership,
+  canManageDeadlines,
+  canPurgeCancelledDeadline,
+  conflictResponse,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  isDemoModeEnabled,
   isMembershipClassActive,
+  requireActiveMembership,
+  unauthorizedResponse,
 } from "@/lib/server/authorization";
 
 export async function GET(
@@ -21,6 +27,7 @@ export async function GET(
   const { id } = await params;
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     const found = createSeedDeadlines().find((d) => d.id === id);
     if (!found) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -30,7 +37,7 @@ export async function GET(
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const supabase = await createSupabaseServerClient();
@@ -46,7 +53,7 @@ export async function GET(
 
   const membership = await requireActiveMembership(data.class_id, user.id);
   if (!membership) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
   }
 
   return NextResponse.json({ assignment: data });
@@ -65,6 +72,7 @@ export async function PATCH(
   const isCancelAction = (body as Record<string, unknown>).lifecycle === "cancelled";
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({
       id,
       updated: true,
@@ -74,7 +82,7 @@ export async function PATCH(
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const supabase = await createSupabaseServerClient();
@@ -89,12 +97,21 @@ export async function PATCH(
   }
 
   const membership = await requireActiveMembership(existing.class_id, user.id);
-  if (!membership || !canPublishDeadlines(membership.role) || !isMembershipClassActive(membership)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!membership) {
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
+  }
+  if (!canManageDeadlines(membership.role)) {
+    return forbiddenResponse(
+      "FORBIDDEN_MANAGER_REQUIRED",
+      "Manager access (Teacher, CR, GR, or Admin) is required."
+    );
+  }
+  if (!isMembershipClassActive(membership)) {
+    return forbiddenResponse("CLASS_ARCHIVED", "Archived classes are read-only.");
   }
 
   if (existing.lifecycle === "cancelled") {
-    return NextResponse.json({ error: "Cancelled deadlines are read-only." }, { status: 409 });
+    return conflictResponse("DEADLINE_READ_ONLY", "Cancelled deadlines are read-only.");
   }
 
   if (isCancelAction) {
@@ -160,12 +177,13 @@ export async function DELETE(
   const { id } = await params;
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({ purged: true, id });
   }
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const supabase = await createSupabaseServerClient();
@@ -181,13 +199,13 @@ export async function DELETE(
 
   const membership = await requireActiveMembership(existing.class_id, user.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
   }
 
-  if (existing.lifecycle !== "cancelled") {
-    return NextResponse.json(
-      { error: "Only soft-cancelled records may be purged." },
-      { status: 409 }
+  if (!canPurgeCancelledDeadline(membership.role, existing.lifecycle)) {
+    return conflictResponse(
+      "PURGE_REQUIRES_CANCELLED",
+      "Only soft-cancelled records may be purged."
     );
   }
 

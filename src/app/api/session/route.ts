@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/server/supabaseServer";
 import { mapClass, mapDeadline, mapPreferences } from "@/lib/appState";
+import { canViewClassRoster } from "@/lib/permissions";
 import { DEFAULT_PREFERENCES } from "@/lib/seedData";
 import type { ClassMember } from "@/types";
 
@@ -32,7 +33,14 @@ export async function GET() {
   const name = profile.data!.display_name;
   return NextResponse.json({
     user: { id: user.id, name, email: user.email ?? "", avatarInitials: name.split(/\s+/).map((s: string) => s[0]).join("").slice(0, 2).toUpperCase(), createdAt: user.created_at },
-    classes: (cohorts.data ?? []).map(mapClass), members,
+    classes: (cohorts.data ?? []).map((row) => {
+      const mapped = mapClass(row);
+      const callerRole = members.find(
+        (member) => member.classId === row.id && member.userId === user.id
+      )?.role;
+      return canViewClassRoster(callerRole) ? mapped : { ...mapped, inviteCode: "" };
+    }),
+    members,
     deadlines: (assignments.data ?? []).map(row => mapDeadline(row, members)),
     completedIds: (completions.data ?? []).map(row => row.assignment_id),
     preferences: preferences.data ? mapPreferences(preferences.data) : DEFAULT_PREFERENCES,

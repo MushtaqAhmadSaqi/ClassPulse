@@ -5,7 +5,15 @@ import {
   isSupabaseConfigured,
 } from "@/lib/server/supabaseServer";
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
-import { requireActiveMembership, isMembershipClassActive } from "@/lib/server/authorization";
+import {
+  canTrackPersonalCompletion,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  getMembershipClassStatus,
+  isDemoModeEnabled,
+  requireActiveMembership,
+  unauthorizedResponse,
+} from "@/lib/server/authorization";
 
 const bodySchema = z.object({ isDone: z.boolean() });
 
@@ -21,6 +29,7 @@ export async function PUT(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({
       assignmentId: id,
       isDone: parsed.data.isDone,
@@ -30,15 +39,27 @@ export async function PUT(
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const supabase = await createSupabaseServerClient();
   const { data: assignment } = await supabase!.from("assignments").select("class_id, lifecycle").eq("id", id).maybeSingle();
   if (!assignment) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const membership = await requireActiveMembership(assignment.class_id, user.id);
-  if (!membership || !isMembershipClassActive(membership) || assignment.lifecycle !== "active") {
-    return NextResponse.json({ error: "This deadline is read-only or unavailable." }, { status: 403 });
+  if (!membership) {
+    return forbiddenResponse("FORBIDDEN_NOT_MEMBER", "You do not have access to this class.");
+  }
+  const classStatus = getMembershipClassStatus(membership);
+  if (
+    !canTrackPersonalCompletion(membership.role, {
+      classStatus,
+      deadlineLifecycle: assignment.lifecycle,
+    })
+  ) {
+    return forbiddenResponse(
+      classStatus === "archived" ? "CLASS_ARCHIVED" : "DEADLINE_READ_ONLY",
+      "This deadline is read-only or unavailable."
+    );
   }
   const { error } = await supabase!.from("user_task_status").upsert(
     {

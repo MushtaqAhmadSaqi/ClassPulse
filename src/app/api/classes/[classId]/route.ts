@@ -7,7 +7,14 @@ import {
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import {
   canAdministerClass,
+  canMutateActiveClassAdmin,
+  conflictResponse,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  getMembershipClassStatus,
+  isDemoModeEnabled,
   requireActiveMembership,
+  unauthorizedResponse,
 } from "@/lib/server/authorization";
 
 export async function PATCH(
@@ -23,6 +30,7 @@ export async function PATCH(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({
       classId,
       action: body.action ?? "updated",
@@ -33,16 +41,23 @@ export async function PATCH(
 
   const user = await getAuthenticatedSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
 
   const membership = await requireActiveMembership(classId, user.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
   }
 
   const supabase = await createSupabaseServerClient();
   if (body.action === "rotate_invite") {
+    if (
+      !canMutateActiveClassAdmin(membership.role, {
+        classStatus: getMembershipClassStatus(membership),
+      })
+    ) {
+      return conflictResponse("CLASS_ARCHIVED", "Archived classes cannot rotate invite codes.");
+    }
     const cohortObj = Array.isArray(membership.classes) ? membership.classes[0] : membership.classes;
     const cohortName =
       cohortObj && typeof cohortObj === "object" && "name" in cohortObj && typeof cohortObj.name === "string"

@@ -7,7 +7,14 @@ import {
 import { getAuthenticatedSessionUser } from "@/lib/server/session";
 import {
   canAdministerClass,
+  canMutateActiveClassAdmin,
+  conflictResponse,
+  databaseUnavailableResponse,
+  forbiddenResponse,
+  getMembershipClassStatus,
+  isDemoModeEnabled,
   requireActiveMembership,
+  unauthorizedResponse,
 } from "@/lib/server/authorization";
 
 export async function PATCH(
@@ -22,15 +29,23 @@ export async function PATCH(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({ classId, userId, role: parsed.data.role });
   }
 
   const actor = await getAuthenticatedSessionUser();
-  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!actor) return unauthorizedResponse();
 
   const membership = await requireActiveMembership(classId, actor.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
+  }
+  if (
+    !canMutateActiveClassAdmin(membership.role, {
+      classStatus: getMembershipClassStatus(membership),
+    })
+  ) {
+    return conflictResponse("CLASS_ARCHIVED", "Archived classes are read-only.");
   }
 
   const supabase = await createSupabaseServerClient();
@@ -49,15 +64,23 @@ export async function DELETE(
   const { classId, userId } = await params;
 
   if (!isSupabaseConfigured()) {
+    if (!isDemoModeEnabled()) return databaseUnavailableResponse();
     return NextResponse.json({ removed: true, classId, userId });
   }
 
   const actor = await getAuthenticatedSessionUser();
-  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!actor) return unauthorizedResponse();
 
   const membership = await requireActiveMembership(classId, actor.id);
   if (!membership || !canAdministerClass(membership.role)) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    return forbiddenResponse("FORBIDDEN_ADMIN_REQUIRED", "Admin access required");
+  }
+  if (
+    !canMutateActiveClassAdmin(membership.role, {
+      classStatus: getMembershipClassStatus(membership),
+    })
+  ) {
+    return conflictResponse("CLASS_ARCHIVED", "Archived classes are read-only.");
   }
 
   const supabase = await createSupabaseServerClient();

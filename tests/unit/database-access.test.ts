@@ -9,6 +9,7 @@ const ids = {
   gr: "00000000-0000-0000-0000-000000000003",
   admin: "00000000-0000-0000-0000-000000000004",
   outsider: "00000000-0000-0000-0000-000000000005",
+  teacher: "00000000-0000-0000-0000-000000000006",
   cohort: "10000000-0000-0000-0000-000000000001",
   other: "10000000-0000-0000-0000-000000000002",
   active: "20000000-0000-0000-0000-000000000001",
@@ -24,16 +25,16 @@ beforeAll(async () => {
     CREATE TABLE auth.users(id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}');
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;`);
-  for (const file of ["0001_core_schema.sql", "0002_notifications.sql", "0003_security_policies.sql", "0005_live_access.sql", "0006_admin_approval.sql"]) {
+  for (const file of ["0001_core_schema.sql", "0002_notifications.sql", "0003_security_policies.sql", "0005_live_access.sql", "0006_admin_approval.sql", "0007_add_teacher_role.sql", "0008_teacher_permissions.sql"]) {
     await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   }
-  for (const [role, id] of Object.entries(ids).slice(0, 5)) {
-    await db.query("INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES ($1, $2, $3)", [id, `${role}@test.invalid`, JSON.stringify({ display_name: role })]);
+  for (const role of ["student", "teacher", "cr", "gr", "admin", "outsider"] as const) {
+    await db.query("INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES ($1, $2, $3)", [ids[role], `${role}@test.invalid`, JSON.stringify({ display_name: role })]);
   }
   for (const [id, code] of [[ids.cohort, "TESTCLASS1"], [ids.other, "OTHERCLASS"]]) {
     await db.query("INSERT INTO public.classes(id, name, department, semester, invite_code, owner_id) VALUES ($1,'Test cohort','Computing','Spring 2027',$2,$3)", [id, code, ids.admin]);
   }
-  for (const role of ["student", "cr", "gr", "admin"] as const) {
+  for (const role of ["student", "teacher", "cr", "gr", "admin"] as const) {
     await db.query("INSERT INTO public.class_members(class_id,user_id,role) VALUES ($1,$2,$3)", [ids.cohort, ids[role], role]);
   }
   for (const [id, lifecycle] of [[ids.active, "active"], [ids.cancelled, "cancelled"]]) {
@@ -53,7 +54,7 @@ describe("live database role and enrollment security", () => {
     expect((await asUser(ids.outsider, () => db.query("SELECT * FROM public.assignments"))).rows).toHaveLength(0);
     await expect(asUser(ids.student, () => db.query("INSERT INTO public.assignments(class_id,author_id,title,course,category,due_at) VALUES ($1,$2,'Forbidden','CS-101','quiz',now()+interval '1 day')", [ids.cohort, ids.student]))).rejects.toThrow(/row-level security/);
   });
-  for (const role of ["cr", "gr", "admin"] as const) {
+  for (const role of ["teacher", "cr", "gr", "admin"] as const) {
     it(`allows ${role} publishing and editing in its own active class`, async () => {
       const result = await asUser(ids[role], () => db.query("INSERT INTO public.assignments(class_id,author_id,title,course,category,due_at) VALUES ($1,$2,'Role test','CS-101','quiz',now()+interval '1 day') RETURNING id", [ids.cohort, ids[role]]));
       expect(result.rows).toHaveLength(1);
@@ -72,14 +73,26 @@ describe("live database role and enrollment security", () => {
     expect(result.rows).toEqual([{ role: "student" }]);
     await expect(asUser(ids.outsider, () => db.query("SELECT public.join_cohort('OTHERCLASS')"))).rejects.toThrow(/already have an active class/);
   });
-  it("hides classmates' email addresses from CR and GR", async () => {
-    for (const role of ["cr", "gr"] as const) {
+  it("hides classmates' email addresses from Teacher, CR, and GR", async () => {
+    for (const role of ["teacher", "cr", "gr"] as const) {
       const result = await asUser(ids[role], () => db.query<{ user_id: string; email: string | null }>("SELECT * FROM public.class_roster($1)", [ids.cohort]));
       expect(result.rows.filter(r => r.user_id !== ids[role]).every(r => r.email === null)).toBe(true);
+      expect(result.rows.find(r => r.user_id === ids[role])?.email).toBe(`${role}@test.invalid`);
       expect(result.rows.length).toBeGreaterThan(1);
     }
     const result = await asUser(ids.admin, () => db.query<{ email: string }>("SELECT * FROM public.class_roster($1)", [ids.cohort]));
     expect(result.rows.every(r => r.email)).toBe(true);
+  });
+  it("shows students manager rows including teacher (without emails) but hides other students", async () => {
+    const result = await asUser(ids.student, () => db.query<{ user_id: string; role: string; email: string | null }>("SELECT * FROM public.class_roster($1)", [ids.cohort]));
+    const roles = result.rows.map(r => r.role);
+    expect(roles).toContain("teacher");
+    expect(roles).toContain("cr");
+    expect(roles).toContain("gr");
+    expect(roles).toContain("admin");
+    expect(result.rows.find(r => r.user_id === ids.student)?.email).toBe("student@test.invalid");
+    expect(result.rows.find(r => r.user_id === ids.teacher)?.email).toBeNull();
+    expect(result.rows.some(r => r.user_id === ids.outsider)).toBe(false);
   });
   it("prevents a representative from managing roles or purging records", async () => {
     await expect(asUser(ids.cr, () => db.query("SELECT public.manage_cohort_member($1,$2,'admin')", [ids.cohort, ids.student]))).rejects.toThrow(/Admin access/);
@@ -153,5 +166,46 @@ describe("live database role and enrollment security", () => {
     await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='archived' WHERE id=$1", [ids.cohort]));
     await expect(asUser(ids.admin, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/read-only/);
     await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='active' WHERE id=$1", [ids.cohort]));
+  });
+  it("allows teacher to read class_members, reschedule and soft-cancel deadlines, and blocks teacher in archived classes", async () => {
+    const members = await asUser(ids.teacher, () => db.query("SELECT user_id, role FROM public.class_members WHERE class_id=$1", [ids.cohort]));
+    expect(members.rows.length).toBeGreaterThanOrEqual(5);
+
+    const created = await asUser(ids.teacher, () => db.query<{ id: string }>("INSERT INTO public.assignments(class_id,author_id,title,course,category,due_at) VALUES ($1,$2,'Teacher quiz','CS-201','quiz',now()+interval '2 days') RETURNING id", [ids.cohort, ids.teacher]));
+    const assignmentId = created.rows[0].id;
+    const rescheduled = await asUser(ids.teacher, () => db.query<{ scheduling_revision: number }>("UPDATE public.assignments SET due_at=due_at+interval '1 day' WHERE id=$1 RETURNING scheduling_revision", [assignmentId]));
+    expect(rescheduled.rows[0].scheduling_revision).toBe(2);
+    const cancelled = await asUser(ids.teacher, () => db.query<{ lifecycle: string }>("UPDATE public.assignments SET lifecycle='cancelled' WHERE id=$1 RETURNING lifecycle", [assignmentId]));
+    expect(cancelled.rows[0].lifecycle).toBe("cancelled");
+
+    await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='archived' WHERE id=$1", [ids.cohort]));
+    try {
+      await expect(asUser(ids.teacher, () => db.query("INSERT INTO public.assignments(class_id,author_id,title,course,category,due_at) VALUES ($1,$2,'Archived teacher test','CS-201','quiz',now()+interval '1 day')", [ids.cohort, ids.teacher]))).rejects.toThrow(/row-level security/);
+      expect((await asUser(ids.teacher, () => db.query("UPDATE public.assignments SET title='Blocked in archive' WHERE id=$1 RETURNING id", [ids.active]))).rows).toHaveLength(0);
+    } finally {
+      await asUser(ids.admin, () => db.query("UPDATE public.classes SET status='active' WHERE id=$1", [ids.cohort]));
+    }
+  });
+  it("blocks teacher from all admin-only governance actions and prevents student self-promotion", async () => {
+    const cancelTarget = await asUser(ids.teacher, () => db.query<{ id: string }>("INSERT INTO public.assignments(class_id,author_id,title,course,category,due_at,lifecycle) VALUES ($1,$2,'No purge','CS-201','quiz',now()+interval '1 day','cancelled') RETURNING id", [ids.cohort, ids.teacher]));
+    await expect(asUser(ids.teacher, () => db.query("SELECT public.manage_cohort_member($1,$2,'admin')", [ids.cohort, ids.student]))).rejects.toThrow(/Admin access/);
+    await expect(asUser(ids.teacher, () => db.query("SELECT public.approve_cohort_member($1,$2,'student')", [ids.cohort, ids.outsider]))).rejects.toThrow(/Admin access/);
+    await expect(asUser(ids.teacher, () => db.query("SELECT public.create_cohort('Teacher class','Computing','Fall 2027','TEACH12345')"))).rejects.toThrow(/Admin access/);
+    expect((await asUser(ids.teacher, () => db.query("UPDATE public.classes SET status='archived' WHERE id=$1 RETURNING id", [ids.cohort]))).rows).toHaveLength(0);
+    expect((await asUser(ids.teacher, () => db.query("DELETE FROM public.assignments WHERE id=$1 RETURNING id", [cancelTarget.rows[0].id]))).rows).toHaveLength(0);
+
+    await expect(asUser(ids.student, () => db.query("UPDATE public.class_members SET role='teacher' WHERE class_id=$1 AND user_id=$2", [ids.cohort, ids.student]))).rejects.toThrow(/permission denied/);
+    await expect(asUser(ids.student, () => db.query("SELECT public.manage_cohort_member($1,$2,'teacher')", [ids.cohort, ids.student]))).rejects.toThrow(/Admin access/);
+  });
+  it("preserves teacher role on rejoin, protects sole admin from demotion to teacher, and allows admin approval as teacher", async () => {
+    await asUser(ids.teacher, () => db.query("SELECT public.join_cohort('TESTCLASS1')"));
+    const teacherRole = await db.query("SELECT role FROM public.class_members WHERE class_id=$1 AND user_id=$2", [ids.cohort, ids.teacher]);
+    expect(teacherRole.rows).toEqual([{ role: "teacher" }]);
+
+    await expect(asUser(ids.admin, () => db.query("SELECT public.manage_cohort_member($1,$2,'teacher')", [ids.cohort, ids.admin]))).rejects.toThrow(/at least one admin/);
+
+    await asUser(ids.admin, () => db.query("SELECT public.approve_cohort_member($1,$2,'teacher')", [ids.cohort, ids.outsider]));
+    const approved = await db.query("SELECT role, status FROM public.class_members WHERE class_id=$1 AND user_id=$2", [ids.cohort, ids.outsider]);
+    expect(approved.rows).toEqual([{ role: "teacher", status: "active" }]);
   });
 });
